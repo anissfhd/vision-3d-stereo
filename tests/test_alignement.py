@@ -76,3 +76,11 @@ def test_messages_de_l_application(poubelle, cas):
     app = charger(images)
     textes = " ".join(e.value for e in [*app.success, *app.warning, *app.error])
     assert {"tournee": "redressées", "inversee": "inversées", "identique": "identiques", "blanche": "impossible"}[cas] in textes
+
+
+@pytest.mark.parametrize("cas, attendue", [("droites", True), ("tournee", True), ("inversee", True), ("identique", False), ("blanche", False)])
+def test_vue_3d_des_photos_importees(poubelle, cas, attendue):
+    g, d = poubelle[:2]
+    blanc = np.full_like(g, 240)
+    images = {"droites": (g, d), "tournee": (g, tourner(d, 2)), "inversee": (d, g), "identique": (g, g), "blanche": (blanc, blanc)}[cas]
+    assert ("Vos photos en 3D" in [s.value for s in charger(images).subheader]) == attendue

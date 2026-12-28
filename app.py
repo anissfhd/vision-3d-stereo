@@ -57,7 +57,7 @@ def carte(a, titre, unite, couleurs=MAGMA, inverse=False, bornes=(None, None), h
     return f
 
 
-def vue_3d(pts, coul, hauteur=520):
+def vue_3d(pts, coul, hauteur=520, metres=True):
     if len(pts) > 70000:
         k = np.random.default_rng(0).choice(len(pts), 70000, replace=False)
         pts, coul = pts[k], coul[k]
@@ -69,10 +69,13 @@ def vue_3d(pts, coul, hauteur=520):
     f = go.Figure(go.Scatter3d(
         x=pts[:, 0], y=pts[:, 2], z=-pts[:, 1], mode="markers",
         marker=dict(size=2.2, color=indices, cmin=0, cmax=255, colorscale=palette),
-        hovertemplate="à %{y:.2f} m<extra></extra>"))
+        hovertemplate="à %{y:.2f} m<extra></extra>" if metres else None, hoverinfo=None if metres else "skip"))
     f.update_layout(height=hauteur, margin=dict(l=0, r=0, t=0, b=0), scene=dict(
         xaxis_title="X (m)", yaxis_title="Profondeur (m)", zaxis_title="Hauteur (m)", aspectmode="data",
         camera=dict(eye=dict(x=-.3, y=-.95, z=.08), center=dict(x=.03, y=0, z=-.13))))
+    if not metres:   # photos sans calibration : pas de graduations trompeuses
+        f.update_scenes(xaxis=dict(title="Largeur", showticklabels=False), yaxis=dict(title="Profondeur", showticklabels=False),
+                        zaxis=dict(title="Hauteur", showticklabels=False))
     return f
 
 
@@ -255,6 +258,13 @@ with t6:
                     r = np.where(masque, r, np.nan)
                 b.plotly_chart(carte(r, "Décalage (grand = proche)", "px"), width="stretch", config=GRAPHE)
                 st.caption("Sans calibration, on obtient l'ordre des distances, pas des mètres.")
+                if (bilan is None or bilan["ok"]) and np.isfinite(r).any():
+                    st.subheader("Vos photos en 3D")
+                    haut, large = r.shape
+                    pts, coul = G.nuage(G.profondeur_relative(r), ig, f=large, centre=(large / 2, haut / 2))
+                    st.plotly_chart(vue_3d(pts, coul, metres=False), width="stretch", config=GRAPHE, key="nuage_photos")
+                    st.caption("Glissez pour tourner, molette pour zoomer. Vue approximative : la caméra est inconnue, "
+                               "donc la scène peut être un peu étirée ou aplatie, et les distances ne sont pas en mètres.")
             if bilan and bilan["redresse"] and bilan["ok"]:
                 with st.expander("Voir les photos avant et après"):
                     st.image(lignes(*avant), "Avant : un même détail n'est pas à la même hauteur", width="stretch")

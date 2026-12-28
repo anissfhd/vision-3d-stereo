@@ -11,6 +11,20 @@ def profondeur(disp, f=FOCALE, base=BASE, decalage=DECALAGE):
     return np.where(np.isfinite(disp) & (z > 0), z, np.nan).astype(np.float32)
 
 
+def profondeur_relative(disp, rapport=2.0):
+    """Profondeur sans calibration, sans unité : 1 = le plus proche.
+
+    Le décalage des points très lointains est inconnu. On le choisit pour que le fond soit
+    au plus `rapport` fois plus loin que le premier plan (2 : valeur typique de nos 6 scènes).
+    """
+    vus = disp[np.isfinite(disp)]
+    if not vus.size:
+        return np.full(disp.shape, np.nan, np.float32)
+    loin, proche = np.percentile(vus, [2, 98])
+    decalage = max(0.0, (proche - rapport * loin) / (rapport - 1))
+    return ((proche + decalage) / (np.maximum(disp, loin) + decalage)).astype(np.float32)
+
+
 def nuage(z, image, f=FOCALE, centre=CENTRE, pas=1, z_max=np.inf):
     """Points (X, Y, Z) en mètres et leurs couleurs."""
     v, u = np.mgrid[: z.shape[0] : pas, : z.shape[1] : pas]
