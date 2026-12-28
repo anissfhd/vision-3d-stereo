@@ -76,5 +76,9 @@
  "redressement": {
   "SansRedr": "81",
   "AvecRedr": "26"
+ },
+ "vue3d": {
+  "FormeSans": "15",
+  "FormeAvec": "5"
  }
 }

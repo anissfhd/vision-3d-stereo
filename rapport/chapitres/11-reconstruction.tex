@@ -74,5 +74,25 @@ Nous gardons la valeur officielle. Toutes les distances de ce rapport sont expri
 
 La leçon est utile pour tout projet de mesure : \textbf{un accord parfait avec la référence ne suffit pas, il faut aussi comparer avec le monde réel.}
 
+\section{Et sans calibration ?}\label{sec:relative}
+Les photos chargées par l'utilisateur n'ont pas de calibration : $f$, $B$ et $\delta$ sont inconnus. Une vue 3D approximative reste possible, avec trois choix simples.
+\begin{itemize}
+\item \textbf{La base $B$} change seulement l'échelle. Nous plaçons donc le premier plan à la profondeur 1, sans unité.
+\item \textbf{La focale $f$} est supposée égale à la largeur de l'image, une valeur courante pour un appareil photo.
+\item \textbf{Le décalage $\delta$} change la forme. Avec $\delta=0$, les points de faible disparité partent beaucoup trop loin. Nous prenons le plus petit $\delta$ positif ou nul qui place le fond au plus 2~fois plus loin que le premier plan.
+\end{itemize}
+On note $d_p$ la disparité du premier plan et $d_l$ celle du fond. Ce sont les 98\textsuperscript{e} et 2\textsuperscript{e} centiles de la carte, pour ignorer quelques valeurs extrêmes. On obtient :
+\begin{equation}
+\delta=\max(0,\;d_p-2\,d_l),\qquad Z_{\text{relatif}}=\frac{d_p+\delta}{\max(d,\,d_l)+\delta}.\label{eq:relative}
+\end{equation}
+Pour contrôler ce choix, nous cachons la calibration des six scènes. Nous comparons ensuite la profondeur obtenue à la vraie, après les avoir mises à la même échelle.
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrrr}\toprule
+ & Moto & Chaise & Piano & Table & Poubelle & Tuyaux & Moyenne\\\midrule
+\lignes{etu_vue3d}\bottomrule
+\end{tabular}
+\caption{Écart médian (\%) entre la profondeur sans calibration et la vraie profondeur, avec SGBM + WLS.}\label{tab:relative}\end{table}
+L'écart passe de \FormeSans{} à \FormeAvec\,\% en moyenne. Ce résultat a deux limites. La valeur 2 a été choisie sur ces mêmes scènes, toutes en intérieur : dans une rue, le fond serait trop rapproché. De plus, la mesure porte sur la profondeur seule. Si la vraie focale est différente, la scène paraît aussi trop large ou trop étroite. \textbf{Cette vue sert donc à regarder la forme, pas à mesurer.}
+
 \section{Bilan du chapitre}
-La carte de profondeur devient une scène que l'on peut tourner, enregistrer et mesurer. La forme est fidèle à quelques degrés près. L'échelle dépend entièrement de la calibration, et un contrôle simple avec un objet connu permet de la vérifier.
+La carte de profondeur devient une scène que l'on peut tourner, enregistrer et mesurer. La forme est fidèle à quelques degrés près. L'échelle dépend entièrement de la calibration, et un contrôle simple avec un objet connu permet de la vérifier. Sans calibration, une vue approximative reste possible, mais sans aucune mesure en mètres.

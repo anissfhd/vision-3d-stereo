@@ -475,9 +475,30 @@ def redressement():
     return {"SansRedr": fr(np.mean(sans), 0), "AvecRedr": fr(np.mean(avec), 0)}
 
 
+def vue3d():
+    """Forme obtenue sans calibration, comparée à la vraie profondeur après mise à la même échelle."""
+    lig, moy = [], []
+    for titre, rapport in (("Sans limite", 1e9), ("Fond au plus 2 fois plus loin", 2.0)):
+        e = []
+        for nom in D.SCENES:
+            i, j, ref, cal = D.charger_scene(nom)
+            ng, nd, masque, b = A.redresser(i, j)
+            assert b["ok"] and not b["redresse"] and not b["inversees"], (nom, b)
+            z = G.profondeur_relative(np.where(masque, S.calculer(ng, nd, "wls", b["nb"]), np.nan), rapport)
+            vrai = G.profondeur(ref, cal["f"], cal["base"], cal["decalage"])
+            ok = np.isfinite(z) & np.isfinite(vrai)
+            z, vrai = z[ok], vrai[ok]
+            e.append(100 * np.median(np.abs(z * np.median(vrai) / np.median(z) - vrai) / vrai))
+        moy.append(fr(np.mean(e), 0))
+        lig.append([titre, *(fr(x, 0) for x in e), moy[-1]])
+    table("vue3d", lig)
+    print(lig)
+    return {"FormeSans": moy[0], "FormeAvec": moy[1]}
+
+
 if __name__ == "__main__":
     # Sans argument : tout. Avec des noms de parties : seulement celles-ci.
-    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie, scenes, redressement)}
+    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie, scenes, redressement, vue3d)}
     choix = sys.argv[1:] or list(parties)
     memoire = RACINE / "sorties/etudes.json"
     nombres = json.loads(memoire.read_text(encoding="utf8")) if memoire.exists() else {}

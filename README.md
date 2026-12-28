@@ -9,7 +9,7 @@ Réalisé par **Fahdi Aniss**, encadré par **Dr Ayoub Esswidi**, EMSI, année u
 
 | 📄 Rapport | 🎓 Présentation expliquée | 📊 Présentation courte |
 |:---:|:---:|:---:|
-| [Lire le PDF](rapport/rapport.pdf) (80 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (25 diapositives) | [Lire le PDF](presentation/presentation.pdf) (14 diapositives) |
+| [Lire le PDF](rapport/rapport.pdf) (83 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (25 diapositives) | [Lire le PDF](presentation/presentation.pdf) (14 diapositives) |
 
 ## Le projet en bref
 
@@ -73,7 +73,11 @@ Elle contient six onglets :
 3. **Scène 3D** : tourner autour de la moto à la souris.
 4. **Mesurer** : obtenir la distance entre deux points.
 5. **Le mot caché** : cacher un mot dans deux images de bruit, puis le retrouver.
-6. **Vos images** : essayer avec deux autres photos. L'application redresse les photos un peu inclinées et les remet dans le bon ordre.
+6. **Vos images** : essayer avec deux autres photos. L'application redresse les photos un peu inclinées, les remet dans le bon ordre, puis les affiche en 3D.
+
+![Deux photos chargées dans l'onglet 6, affichées en 3D](rapport/captures/photos3d.jpg)
+
+*La vue 3D de vos photos est approximative : l'appareil est inconnu, donc il n'y a pas de distances en mètres.*
 
 ### La lancer sous Windows
 
@@ -103,6 +107,7 @@ Le rapport décrit aussi une méthode plus évoluée, codée pour ce projet (« 
 - Les surfaces lisses et les reflets trompent le programme.
 - Le résultat change selon la scène : de 6 % à 26 % de points faux avec la meilleure méthode.
 - Les deux photos doivent être prises côte à côte. Le redressement automatique corrige les petites rotations : sur 24 essais simulés, les points faux passent de 81 % à 26 % en moyenne. Il n'a pas encore été évalué sur de vraies photos prises à la main.
+- Sans calibration, la vue 3D de vos photos montre la forme, pas les mètres. Sur les six scènes, la profondeur s'écarte de la vraie de 5 % en moyenne, après mise à la même échelle. Le réglage a été choisi sur ces mêmes scènes, toutes en intérieur.
 
 ## Contenu du dépôt
 
@@ -114,7 +119,7 @@ Le rapport décrit aussi une méthode plus évoluée, codée pour ce projet (« 
 | `scripts/` | recalcul des figures et des chiffres |
 | `sorties/` | images des résultats et scène 3D (`moto.ply`, à ouvrir avec MeshLab ou Blender) |
 | `data/` | six scènes : les deux photos et les vraies distances |
-| `tests/` | 45 tests automatiques |
+| `tests/` | 56 tests automatiques |
 
 <details>
 <summary>Refaire les résultats</summary>

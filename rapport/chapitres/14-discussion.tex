@@ -9,7 +9,7 @@ Programmer une méthode & Deux méthodes maison & \ref{ch:simple}, \ref{ch:avanc
 Comparer à des méthodes reconnues & Trois méthodes d'OpenCV, mêmes conditions & \ref{ch:resultats}\\
 Étudier la robustesse & Bruit, lumière, alignement, texture, base & \ref{ch:robustesse}, \ref{ch:synthese}\\
 Vérifier ailleurs & Une scène de synthèse et cinq autres scènes réelles & \ref{ch:synthese}\\
-Reconstruire et mesurer & Nuage de points, mesure, contrôle de l'échelle & \ref{ch:3d}\\
+Reconstruire et mesurer & Nuage de points, mesure, contrôle de l'échelle, vue approximative sans calibration & \ref{ch:3d}\\
 Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\bottomrule
 \end{tabularx}
 \caption{Objectifs annoncés et travail réalisé.}\end{table}
@@ -27,7 +27,7 @@ Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\b
 \begin{itemize}
 \item \textbf{Des scènes d'intérieur seulement.} Les réglages ont été choisis sur la moto, puis vérifiés sur cinq autres scènes réelles. Toutes viennent du même jeu de données et ont été prises en intérieur, avec un bon matériel.
 \item \textbf{Une image réduite.} La version utilisée est plus petite que l'originale. Une plus haute résolution donnerait une mesure plus fine et un calcul plus long.
-\item \textbf{Pas de calibration.} Le redressement automatique donne l'ordre des distances, mais pas des mètres. Il a été testé sur des photos déréglées par calcul, pas encore sur de vraies photos prises à la main.
+\item \textbf{Pas de calibration.} Pour des photos quelconques, le programme donne l'ordre des distances et une vue 3D approximative, mais pas des mètres. Le redressement a été testé sur des photos déréglées par calcul, pas encore sur de vraies photos prises à la main.
 \item \textbf{Des surfaces difficiles.} Vitres, miroirs et reflets ne respectent pas l'hypothèse de départ : un même point n'y a pas la même apparence dans les deux vues.
 \item \textbf{Une échelle incertaine.} Elle est discutée à la section~\ref{sec:echelle}.
 \item \textbf{Une vitesse limitée.} Nos deux méthodes, écrites en Python, ne fonctionnent pas en temps réel.

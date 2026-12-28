@@ -31,7 +31,12 @@ C'est l'expérience de la section~\ref{sec:julesz}. Le public choisit un mot, ce
 \subsection{Onglet 6 : vos images}
 \begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{images.jpg}}
 \caption{Deux photos inclinées, redressées automatiquement.}\end{figure}
-Le programme redresse les photos (section~\ref{sec:redresser}) et les remet dans le bon ordre si elles sont inversées. Sans calibration, il affiche la disparité et non des mètres. Il explique aussi pourquoi certaines photos ne conviennent pas : tailles différentes, photos presque identiques ou pas assez de détails.
+Le programme redresse les photos (section~\ref{sec:redresser}) et les remet dans le bon ordre si elles sont inversées. Sans calibration, il affiche la disparité et non des mètres.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{photos3d.jpg}}
+\caption{Vue 3D approximative de deux photos chargées dans l'onglet 6, ici celles de la chaise.}\label{fig:photos3d}\end{figure}
+Sous la carte, les deux photos deviennent une scène que l'on tourne à la souris, comme dans l'onglet~3. La méthode est décrite à la section~\ref{sec:relative}. Les axes n'ont pas de graduation, car les distances n'ont pas d'unité.
+
+Le programme explique aussi pourquoi certaines photos ne conviennent pas : tailles différentes, photos presque identiques ou pas assez de détails. Dans ces cas, la vue 3D n'est pas affichée.
 
 \section{Fonctionnement interne}
 Streamlit relance tout le programme à chaque action de l'utilisateur. C'est simple, mais un calcul d'une seconde serait refait sans raison. Deux mécanismes évitent ce problème.

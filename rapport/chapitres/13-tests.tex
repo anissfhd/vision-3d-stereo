@@ -16,6 +16,8 @@ Remplissage des trous & Le trou prend la disparité du fond & 1\\
 Scène de synthèse & Mêmes couleurs dans les deux vues & 1\\
 Conversion en mètres & Valeur calculée à la main, \texttt{NaN} conservé & 1\\
 Distance entre deux pixels & Valeur calculée à la main & 1\\
+Profondeur sans calibration & Ordre des distances gardé, fond 2~fois plus loin & 1\\
+Forme sans calibration, cinq scènes & Moins de 10\,\% d'écart médian avec la vraie profondeur & 5\\
 Six scènes réelles & Tailles, disparités et distances cohérentes & 6\\
 Clavier du piano & Environ 122~cm, à 5~cm près & 1\\
 Scène réelle avec SGBM & Densité supérieure à 90\,\%, moins de 8\,\% de réponses fausses & 1\\
@@ -26,13 +28,14 @@ Réglages extrêmes et mot accentué & Aucune erreur affichée & 1\\
 Cinq autres scènes & Aucune erreur, une distance affichée & 5\\
 Images chargées & Aucune erreur affichée & 1\\
 Redressement & Photos corrigées, remises en ordre ou refusées & 4\\
-Messages de l'onglet 6 & Le bon message pour chaque cas & 4\\\midrule
-\textbf{Total} & & \textbf{45}\\\bottomrule
+Messages de l'onglet 6 & Le bon message pour chaque cas & 4\\
+Vue 3D de l'onglet 6 & Affichée si les photos conviennent, absente sinon & 5\\\midrule
+\textbf{Total} & & \textbf{56}\\\bottomrule
 \end{tabularx}
 \caption{Les tests automatiques.}\label{tab:tests}\end{table}
 Le test le plus utile est aussi le plus simple. On prend une image de bruit, on la décale de 10~pixels et on demande la disparité. La réponse doit être 10. Si une méthode se trompe de sens ou d'un pixel, ce test échoue immédiatement.
 
-Les 45~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
+Les 56~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
 
 \section{Problèmes rencontrés et solutions}
 \begin{table}[H]\centering\footnotesize
