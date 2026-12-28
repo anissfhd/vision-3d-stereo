@@ -54,7 +54,25 @@ Tout le calcul suppose que les lignes des deux images correspondent. Nous décal
 \caption{Effet d'un décalage vertical entre les deux images.}\label{fig:alignement}\end{figure}
 Un demi-pixel ne change presque rien : SGBM passe de \SgbmTotal{} à \AligSgbmDemi\,\%. Avec 2~pixels, l'échec est net : \AligSgbmDeux\,\% pour SGBM et \AligSadDeux\,\% pour SAD. Deux pixels sont pourtant invisibles à l'œil sur une photo.
 
-Cette expérience explique pourquoi \textbf{deux photos prises à main levée ne donnent pas un bon résultat} sans traitement. Il faut d'abord calibrer et rectifier les images avec une précision meilleure qu'un pixel.
+Cette expérience explique pourquoi \textbf{deux photos prises à main levée ne donnent pas un bon résultat} sans traitement.
+
+\section{Redresser des photos prises à la main}\label{sec:redresser}
+Nous avons donc ajouté un redressement automatique, inspiré de Fusiello et Irsara~\cite{fusiello}. Il ne demande aucune calibration.
+\begin{enumerate}
+\item Retrouver des détails communs aux deux photos (points SIFT), et écarter les fausses associations.
+\item Chercher les petites rotations qui placent ces détails à la même hauteur dans les deux photos.
+\item Appliquer ces rotations, puis calculer la disparité comme avant.
+\end{enumerate}
+Pour le tester, nous tournons chaque photo au hasard, jusqu'à 1 ou 3 degrés sur chaque axe. Nous changeons aussi la lumière, ajoutons du bruit et compressons les images. Chaque scène est déréglée quatre fois.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_redressement}
+\caption{Un essai sur la moto. Sans redressement, la carte est inutilisable.}\label{fig:redresser}\end{figure}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrrr}\toprule
+ & Moto & Chaise & Piano & Table & Poubelle & Tuyaux & Moyenne\\\midrule
+\lignes{etu_redressement}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) avec SGBM + WLS, sur 24 essais.}\label{tab:redresser}\end{table}
+Les erreurs passent de \SansRedr{} à \AvecRedr\,\% en moyenne. Le résultat reste moins bon qu'avec des photos bien prises. Cette simulation ne reproduit pas tous les défauts d'un téléphone, comme la déformation de l'objectif : \textbf{la méthode n'a pas encore été évaluée sur de vraies photos prises à la main}.
 
 \section{Résumé}
 \begin{table}[H]\centering\small
@@ -65,6 +83,6 @@ Fenêtre trop grande & Bords flous & Réduire, ou filtrer avec l'image\\
 Recherche trop courte & Objets proches perdus & Estimer la distance minimale\\
 Bruit & Dégradation progressive & Mieux éclairer la scène\\
 Lumière différente & SAD devient inutilisable & Utiliser census ou la corrélation\\
-Mauvais alignement & Échec dès 2 pixels & Calibrer et rectifier\\\bottomrule
+Mauvais alignement & Échec dès 2 pixels & Redresser les photos\\\bottomrule
 \end{tabularx}
 \caption{Résumé des difficultés étudiées.}\end{table}

@@ -27,7 +27,7 @@ Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\b
 \begin{itemize}
 \item \textbf{Des scènes d'intérieur seulement.} Les réglages ont été choisis sur la moto, puis vérifiés sur cinq autres scènes réelles. Toutes viennent du même jeu de données et ont été prises en intérieur, avec un bon matériel.
 \item \textbf{Une image réduite.} La version utilisée est plus petite que l'originale. Une plus haute résolution donnerait une mesure plus fine et un calcul plus long.
-\item \textbf{Des images déjà rectifiées.} Le projet ne contient pas l'étape de calibration.
+\item \textbf{Pas de calibration.} Le redressement automatique donne l'ordre des distances, mais pas des mètres. Il a été testé sur des photos déréglées par calcul, pas encore sur de vraies photos prises à la main.
 \item \textbf{Des surfaces difficiles.} Vitres, miroirs et reflets ne respectent pas l'hypothèse de départ : un même point n'y a pas la même apparence dans les deux vues.
 \item \textbf{Une échelle incertaine.} Elle est discutée à la section~\ref{sec:echelle}.
 \item \textbf{Une vitesse limitée.} Nos deux méthodes, écrites en Python, ne fonctionnent pas en temps réel.
@@ -37,7 +37,7 @@ Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\b
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
 Suite possible & \textbf{Ce qu'il faudrait faire} & \textbf{Intérêt}\\\midrule
-Deux téléphones & Les fixer sur un support, photographier un damier, rectifier & Utiliser nos propres photos\\
+Deux téléphones & Les fixer sur un support et photographier un damier & Utiliser nos propres photos\\
 Des scènes extérieures & Lancer les mêmes programmes sur les images de KITTI~\cite{kitti} & Tester une vraie situation de conduite\\
 Un réseau de neurones & Comparer avec RAFT-Stereo sur la même scène & Mesurer le gain sur les zones lisses et cachées\\
 Une seule image & Combiner MiDaS, dense mais relatif, avec la stéréo, précise & Remplir les zones cachées\\

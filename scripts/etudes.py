@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
-from vision3d import donnees as D, etudes as E, geometrie as G, stereo as S
+from vision3d import alignement as A, donnees as D, etudes as E, geometrie as G, stereo as S
 
 FIG, TAB = RACINE / "rapport/figures", RACINE / "rapport/tables"
 BLEU, ORANGE, VERT, JAUNE, NOIR = "#257de0", "#f47230", "#00b894", "#f2a600", "#191919"
@@ -424,9 +424,60 @@ def scenes():
             "SgbmMoy": fr(moy["sgbm"]), "WlsMoy": fr(moy["wls"]), "CheminsMoy": fr(moy["chemins"])}
 
 
+def redressement():
+    """Photos déréglées exprès (petites rotations, lumière, bruit, JPEG), puis redressées."""
+    from scipy.spatial.transform import Rotation
+
+    def deregler(i, H, alea):
+        i = cv2.warpPerspective(i, H, i.shape[1::-1])
+        i = np.clip(i * alea.uniform(.9, 1.1) + alea.normal(0, 3, i.shape), 0, 255).astype(np.uint8)
+        return cv2.imdecode(cv2.imencode(".jpg", i, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], cv2.IMREAD_COLOR)
+
+    def faux(r, ref, Mg, Md):
+        """Mg, Md : trajet complet de chaque photo d'origine jusqu'à la carte r."""
+        h, l = ref.shape
+        y, x = np.mgrid[:h, :l].astype(float)
+        ok = np.isfinite(ref) & (x - ref >= 0)
+        pg = A._deplacer(Mg, np.c_[x[ok], y[ok]])
+        pd = A._deplacer(Md, np.c_[x[ok] - ref[ok], y[ok]])
+        dedans = (pg >= 0).all(1) & (pg[:, 0] < l - 1) & (pg[:, 1] < h - 1)
+        pg, vrai = pg[dedans].round().astype(int), (pg - pd)[dedans, 0]
+        return 100 * (1 - (np.abs(r[pg[:, 1], pg[:, 0]] - vrai) <= 2).mean())
+
+    lig, sans, avec = [], [], []
+    for nom, (titre, *_) in D.SCENES.items():
+        i, j, ref, cal = D.charger_scene(nom)
+        K = np.array([[cal["f"], 0, i.shape[1] / 2], [0, cal["f"], i.shape[0] / 2], [0, 0, 1]])
+        s, a = [], []
+        for essai, angle in enumerate((1, 1, 3, 3)):
+            alea = np.random.default_rng(essai + 1)
+            Hg, Hd = (K @ Rotation.from_euler("xyz", alea.uniform(-angle, angle, 3), degrees=True).as_matrix() @ np.linalg.inv(K) for _ in "gd")
+            ig, id_ = deregler(i, Hg, alea), deregler(j, Hd, alea)
+            r0 = S.calculer(ig, id_, "wls", 80)
+            ng, nd, masque, b = A.redresser(ig, id_)
+            assert b["ok"] and not b["inversees"], (nom, essai, b)
+            r1 = np.where(masque, S.calculer(ng, nd, "wls", b["nb"]), np.nan)
+            s.append(faux(r0, ref, Hg, Hd))
+            a.append(faux(r1, ref, b["H"][0] @ Hg, b["H"][1] @ Hd))
+            if nom == "moto" and essai == 2:
+                fig, ax = plt.subplots(1, 4, figsize=(13, 2.9), layout="constrained")
+                image(ax[0], ig, "Photo gauche déréglée")
+                image(ax[1], id_, "Photo droite déréglée")
+                image(ax[2], r0, "Calcul direct", cmap=MAG, vmin=5, vmax=70)
+                image(ax[3], r1, "Calcul après redressement", cmap=MAG, vmin=5, vmax=70)
+                fig_("redressement", fig)
+        sans += s
+        avec += a
+        lig.append([titre, fr(np.mean(s), 0), fr(np.mean(a), 0)])
+    l = [["Calcul direct", *(x[1] for x in lig), fr(np.mean(sans), 0)], ["Après redressement", *(x[2] for x in lig), fr(np.mean(avec), 0)]]
+    table("redressement", l)
+    print(l)
+    return {"SansRedr": fr(np.mean(sans), 0), "AvecRedr": fr(np.mean(avec), 0)}
+
+
 if __name__ == "__main__":
     # Sans argument : tout. Avec des noms de parties : seulement celles-ci.
-    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie, scenes)}
+    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie, scenes, redressement)}
     choix = sys.argv[1:] or list(parties)
     memoire = RACINE / "sorties/etudes.json"
     nombres = json.loads(memoire.read_text(encoding="utf8")) if memoire.exists() else {}

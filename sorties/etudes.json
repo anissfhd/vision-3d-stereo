@@ -72,5 +72,9 @@
   "SgbmMoy": "18{,}9",
   "WlsMoy": "15{,}3",
   "CheminsMoy": "18{,}2"
+ },
+ "redressement": {
+  "SansRedr": "81",
+  "AvecRedr": "26"
  }
 }

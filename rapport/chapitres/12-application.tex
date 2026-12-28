@@ -30,8 +30,8 @@ C'est l'expérience de la section~\ref{sec:julesz}. Le public choisit un mot, ce
 
 \subsection{Onglet 6 : vos images}
 \begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{images.jpg}}
-\caption{Chargement de deux autres images rectifiées.}\end{figure}
-Sans calibration, le programme affiche la disparité et non des mètres. Il refuse deux images de tailles différentes et signale un fichier illisible.
+\caption{Deux photos inclinées, redressées automatiquement.}\end{figure}
+Le programme redresse les photos (section~\ref{sec:redresser}) et les remet dans le bon ordre si elles sont inversées. Sans calibration, il affiche la disparité et non des mètres. Il explique aussi pourquoi certaines photos ne conviennent pas : tailles différentes, photos presque identiques ou pas assez de détails.
 
 \section{Fonctionnement interne}
 Streamlit relance tout le programme à chaque action de l'utilisateur. C'est simple, mais un calcul d'une seconde serait refait sans raison. Deux mécanismes évitent ce problème.

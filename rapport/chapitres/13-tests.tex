@@ -24,13 +24,15 @@ Fichier PLY & En-tête et taille corrects & 1\\\midrule
 Application, quatre méthodes & Aucune erreur affichée & 4\\
 Réglages extrêmes et mot accentué & Aucune erreur affichée & 1\\
 Cinq autres scènes & Aucune erreur, une distance affichée & 5\\
-Images chargées & Aucune erreur affichée & 1\\\midrule
-\textbf{Total} & & \textbf{37}\\\bottomrule
+Images chargées & Aucune erreur affichée & 1\\
+Redressement & Photos corrigées, remises en ordre ou refusées & 4\\
+Messages de l'onglet 6 & Le bon message pour chaque cas & 4\\\midrule
+\textbf{Total} & & \textbf{45}\\\bottomrule
 \end{tabularx}
 \caption{Les tests automatiques.}\label{tab:tests}\end{table}
 Le test le plus utile est aussi le plus simple. On prend une image de bruit, on la décale de 10~pixels et on demande la disparité. La réponse doit être 10. Si une méthode se trompe de sens ou d'un pixel, ce test échoue immédiatement.
 
-Les 37~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
+Les 45~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
 
 \section{Problèmes rencontrés et solutions}
 \begin{table}[H]\centering\footnotesize

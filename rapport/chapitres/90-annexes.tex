@@ -32,9 +32,25 @@ La page indique une erreur de connexion au démarrage & Attendre quelques second
 Le navigateur ne s'ouvre pas & Ouvrir l'adresse \texttt{http://127.0.0.1:8530}\\
 Message « Python 3.12 est absent » & Installer Python 3.12, puis relancer\\
 Le port est déjà utilisé & Fermer l'autre fenêtre noire de l'application\\
-Les images chargées donnent une mauvaise carte & Vérifier l'ordre gauche et droite, et l'alignement\\\bottomrule
+Les images chargées donnent une mauvaise carte & Lire le message affiché, se déplacer sur le côté, choisir une scène avec des détails\\\bottomrule
 \end{tabularx}
 \caption{Problèmes courants.}\end{table}
+
+\section{Où trouver le code}
+Le projet complet est disponible en ligne, avec l'application, les expériences, les tests et les sources de ce rapport : \url{https://github.com/anissfhd/vision-3d-stereo}.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{lXr}\toprule \textbf{Fichier} & \textbf{Rôle} & \textbf{Chapitre}\\\midrule
+\fichier{vision3d/donnees.py} & Images, calibration et stéréogramme & \ref{ch:percevoir}, \ref{ch:conception}\\
+\fichier{vision3d/stereo.py} & Méthode SAD, méthodes d'OpenCV, mesure des erreurs & \ref{ch:simple} à \ref{ch:resultats}\\
+\fichier{vision3d/etudes.py} & Census, chemins, zones cachées, scène de synthèse & \ref{ch:avance}, \ref{ch:synthese}\\
+\fichier{vision3d/geometrie.py} & Profondeur, nuage de points, distance, fichier PLY & \ref{ch:geometrie}, \ref{ch:3d}\\
+\fichier{vision3d/alignement.py} & Redressement automatique des photos & \ref{ch:robustesse}\\
+\fichier{scripts/experiences.py} & Mesures et figures principales & \ref{ch:resultats}, \ref{ch:3d}\\
+\fichier{scripts/etudes.py} & Études complémentaires & \ref{ch:simple} à \ref{ch:synthese}\\
+\fichier{app.py} & Application interactive & \ref{ch:application}\\
+\fichier{tests/} & Tests automatiques & \ref{ch:tests}\\\bottomrule
+\end{tabularx}
+\caption{Correspondance entre les fichiers et les chapitres.}\end{table}
 
 \chapter{Démonstrations}
 \section{Le sommet de la parabole}
@@ -87,18 +103,3 @@ Stéréogramme & Paire d'images qui donne une impression de relief.\\
 Vérité terrain & Valeurs de référence, mesurées ou calculées séparément.\\
 Volume de coût & Tableau qui contient le coût de chaque pixel pour chaque décalage.\\
 \end{longtable}
-
-\chapter{Où trouver le code}
-Le projet complet est disponible en ligne, avec l'application, les expériences, les tests et les sources de ce rapport : \url{https://github.com/anissfhd/vision-3d-stereo}.
-\begin{table}[H]\centering\small
-\begin{tabularx}{\textwidth}{lXr}\toprule \textbf{Fichier} & \textbf{Rôle} & \textbf{Chapitre}\\\midrule
-\fichier{vision3d/donnees.py} & Images, calibration et stéréogramme & \ref{ch:percevoir}, \ref{ch:conception}\\
-\fichier{vision3d/stereo.py} & Méthode SAD, méthodes d'OpenCV, mesure des erreurs & \ref{ch:simple} à \ref{ch:resultats}\\
-\fichier{vision3d/etudes.py} & Census, chemins, zones cachées, scène de synthèse & \ref{ch:avance}, \ref{ch:synthese}\\
-\fichier{vision3d/geometrie.py} & Profondeur, nuage de points, distance, fichier PLY & \ref{ch:geometrie}, \ref{ch:3d}\\
-\fichier{scripts/experiences.py} & Mesures et figures principales & \ref{ch:resultats}, \ref{ch:3d}\\
-\fichier{scripts/etudes.py} & Études complémentaires & \ref{ch:simple} à \ref{ch:synthese}\\
-\fichier{app.py} & Application interactive & \ref{ch:application}\\
-\fichier{tests/} & Tests automatiques & \ref{ch:tests}\\\bottomrule
-\end{tabularx}
-\caption{Correspondance entre les fichiers et les chapitres.}\end{table}

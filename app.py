@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from PIL import Image
 
-from vision3d import donnees as D, geometrie as G, stereo as S
+from vision3d import alignement as A, donnees as D, geometrie as G, stereo as S
 
 st.set_page_config(page_title="Vision 3D", page_icon="🏍️", layout="wide")
 st.markdown("<style>.block-container{padding-top:2.6rem}</style>", unsafe_allow_html=True)
@@ -32,6 +32,19 @@ def calcul(g, d, methode, nb_disp, w, bruit=0):
     t = cv2.getTickCount()
     r = S.calculer(g, d, methode, nb_disp, w)
     return g, d, r, 1000 * (cv2.getTickCount() - t) / cv2.getTickFrequency()
+
+
+@st.cache_data(show_spinner="Redressement des photos…")
+def redresser(g, d):
+    return A.redresser(g, d)
+
+
+def lignes(g, d):
+    """Les deux photos côte à côte, avec des lignes horizontales pour comparer les hauteurs."""
+    img = np.hstack([g, d])
+    for y in range(img.shape[0] // 12, img.shape[0], img.shape[0] // 6):
+        cv2.line(img, (0, y), (img.shape[1], y), (255, 214, 0), 2)
+    return img
 
 
 def carte(a, titre, unite, couleurs=MAGMA, inverse=False, bornes=(None, None), hauteur=390):
@@ -202,7 +215,9 @@ with t5:
     onglet_mot()
 
 with t6:
-    st.write("Chargez deux photos **rectifiées** : prises côte à côte, avec les mêmes lignes horizontales.")
+    st.write("Chargez deux photos de la même scène, prises **côte à côte** : la première, puis un petit pas vers la droite.")
+    auto = st.toggle("Redresser automatiquement les photos", True, key="auto",
+                     help="Corrige les petites rotations d'un appareil tenu à la main et remet les photos dans le bon ordre.")
     a, b = st.columns(2)
     fg, fd = a.file_uploader("Image gauche", ["png", "jpg", "jpeg"]), b.file_uploader("Image droite", ["png", "jpg", "jpeg"])
     if fg and fd:
@@ -213,9 +228,34 @@ with t6:
         elif ig.shape != id_.shape:
             st.error("Les deux images doivent avoir la même taille.")
         else:
-            k = min(1, 800 / ig.shape[1])
+            k = min(1, 800 / max(ig.shape))
             ig, id_ = (cv2.cvtColor(cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for i in (ig, id_))
-            _, _, r, _ = calcul(ig, id_, methode, nb, w)
+            avant, cherche, masque, bilan = (ig, id_), nb, None, None
+            if auto:
+                ig, id_, masque, bilan = redresser(ig, id_)
+                if bilan["ok"]:
+                    cherche = bilan["nb"]
+                    if bilan["inversees"]:
+                        st.warning("Les photos étaient inversées : le programme les a remises dans le bon ordre.")
+                    if bilan["redresse"]:
+                        st.success(f"Photos redressées : l'écart de hauteur passe de {fr(bilan['avant'])} à {fr(bilan['apres'])} pixel.")
+                    else:
+                        st.success("Les photos sont déjà bien alignées : aucune correction n'était nécessaire.")
+                elif bilan["identiques"]:
+                    st.error("Les deux photos sont presque identiques, sans relief visible. Déplacez l'appareil vers la droite entre les deux.")
+                elif bilan["trop_ecartees"]:
+                    st.error("L'appareil a trop bougé, ou pas sur le côté. Reprenez les photos avec un déplacement plus petit, vers la droite.")
+                else:
+                    st.error("Redressement impossible : pas assez de détails communs. La carte ci-dessous n'est pas fiable.")
+            a, b = st.columns(2)
             a.image(ig, width="stretch")
-            b.plotly_chart(carte(r, "Décalage (grand = proche)", "px"), width="stretch", config=GRAPHE)
-            st.caption("Sans calibration, on obtient l'ordre des distances, pas des mètres.")
+            if not (bilan and (bilan["identiques"] or bilan["trop_ecartees"])):
+                _, _, r, _ = calcul(ig, id_, methode, cherche, w)
+                if masque is not None:
+                    r = np.where(masque, r, np.nan)
+                b.plotly_chart(carte(r, "Décalage (grand = proche)", "px"), width="stretch", config=GRAPHE)
+                st.caption("Sans calibration, on obtient l'ordre des distances, pas des mètres.")
+            if bilan and bilan["redresse"] and bilan["ok"]:
+                with st.expander("Voir les photos avant et après"):
+                    st.image(lignes(*avant), "Avant : un même détail n'est pas à la même hauteur", width="stretch")
+                    st.image(lignes(ig, id_), "Après : un même détail est sur la même ligne", width="stretch")

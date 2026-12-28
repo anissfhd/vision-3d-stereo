@@ -85,27 +85,6 @@ Avec une seule photo, on ne peut donc pas être sûr de la distance.\\[4mm]
 \clair{en prenant une photo, on perd une information : la distance. Notre but est de la retrouver.}
 \end{frame}
 
-\begin{frame}{L'idée vient de nos deux yeux}
-\begin{columns}[c]
-\begin{column}{.5\textwidth}\textbf{\color{orange}Faites l'essai :}
-\begin{enumerate}\setlength\itemsep{2mm}
-\item Tendez un pouce devant vous.
-\item Fermez l'œil gauche, puis l'œil droit.
-\item Le pouce semble \textbf{sauter} de côté.
-\item Rapprochez-le : il saute \textbf{encore plus}.
-\end{enumerate}\end{column}
-\begin{column}{.47\textwidth}\centering
-\begin{tikzpicture}[font=\footnotesize]
-\draw[rounded corners=2pt,gris](0,0)rectangle(2.6,2.4);\draw[rounded corners=2pt,gris](3.2,0)rectangle(5.8,2.4);
-\foreach \x/\p in {0/1.75,3.2/.85}{
-\fill[bleu!40](\x+1.05+\p*.12,1.45)rectangle(\x+1.45+\p*.12,2.05);
-\fill[orange,rounded corners=4pt](\x+\p-.2,.1)rectangle(\x+\p+.2,1.3);}
-\node[below]at(1.3,0){Œil gauche};\node[below]at(4.5,0){Œil droit};
-\node[orange]at(2.9,-.75){Pouce proche : grand saut};\node[bleu]at(2.9,-1.2){Maison au loin : elle bouge à peine};
-\end{tikzpicture}\end{column}\end{columns}
-\clair{plus un objet est proche, plus il se décale entre les deux yeux. Le cerveau s'en sert pour sentir la distance. Ici, deux photos remplacent les deux yeux.}
-\end{frame}
-
 \begin{frame}{Phare ou carton : lequel est proche ?}
 \centering\includegraphics[width=.86\textwidth]{simple_decalage}
 \clair{le phare se déplace beaucoup entre les deux photos, le carton se déplace peu. Le \textbf{phare} est donc le plus proche. Le programme fait cette comparaison pour toute l'image.}
@@ -122,7 +101,7 @@ Avec une seule photo, on ne peut donc pas être sûr de la distance.\\[4mm]
 \node[b,right=of d](e){{\color{bleu}\LARGE\bfseries 4}\\[1mm]\textbf{Conclure}\\[1mm]grand saut~: proche\\ petit saut~: loin};
 \foreach \i/\j in {a/c,c/d,d/e}{\draw[fl](\i)--(\j);}
 \end{tikzpicture}
-\clair{comme pour le pouce, on regarde de combien chaque point a bougé. Le plus difficile est l'étape 2 : \textbf{retrouver le même point} dans les deux photos.}
+\clair{comme pour le phare, on regarde de combien chaque point a bougé. Le plus difficile est l'étape 2 : \textbf{retrouver le même point} dans les deux photos.}
 \end{frame}
 
 \begin{frame}{Retrouver un point : facile ou difficile}
@@ -184,7 +163,7 @@ Chaque point cherche seul & Même idée, mais plus rapide & Les points voisins s
 \begin{column}{.47\textwidth}\textbf{\color{bleu}Utilisations}\\[2mm]
 \begin{itemize}\setlength\itemsep{2.5mm}\item une voiture qui évite un obstacle\item un robot qui attrape un objet\item un casque de réalité augmentée\item mesurer un objet sans le toucher\end{itemize}\end{column}
 \begin{column}{.49\textwidth}\textbf{\color{orange}Limites}\\[2mm]
-\begin{itemize}\setlength\itemsep{2.5mm}\item les murs lisses et les reflets\item les zones cachées sur une photo\item les deux photos doivent être alignées\item les objets très fins\end{itemize}\end{column}
+\begin{itemize}\setlength\itemsep{2.5mm}\item les murs lisses et les reflets\item les zones cachées sur une photo\item les deux photos doivent être prises côte à côte\item les objets très fins\end{itemize}\end{column}
 \end{columns}
 \clair{le programme marche bien quand les photos ont des détails et sont prises côte à côte.}
 \end{frame}
