@@ -1,0 +1,207 @@
+"""Démonstration interactive : voir la profondeur avec deux images."""
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+import plotly.graph_objects as go
+import streamlit as st
+
+from vision3d import donnees as D, geometrie as G, stereo as S
+
+st.set_page_config(page_title="Vision 3D", page_icon="🏍️", layout="wide")
+st.markdown("<style>.block-container{padding-top:2.6rem}</style>", unsafe_allow_html=True)
+# #000004 est réservé par le thème de Streamlit : on part d'un noir voisin.
+GRAPHE = {"displaylogo": False}
+MAGMA = ["#050210", "#180f3d", "#440f76", "#721f81", "#9e2f7f", "#cd4071", "#f1605d", "#fd9668", "#feca8d", "#fcfdbf"]
+
+
+def fr(x, n=1):
+    """Nombre avec une virgule décimale."""
+    return f"{x:.{n}f}".replace(".", ",")
+
+
+@st.cache_data
+def scene():
+    return D.charger_moto()
+
+
+@st.cache_data(show_spinner="Calcul de la profondeur…")
+def calcul(g, d, methode, nb_disp, w, bruit=0):
+    if bruit:
+        alea = np.random.default_rng(0)
+        g, d = (np.clip(i + alea.normal(0, bruit, i.shape), 0, 255).astype(np.uint8) for i in (g, d))
+    t = cv2.getTickCount()
+    r = S.calculer(g, d, methode, nb_disp, w)
+    return g, d, r, 1000 * (cv2.getTickCount() - t) / cv2.getTickFrequency()
+
+
+def carte(a, titre, unite, couleurs=MAGMA, inverse=False, bornes=(None, None), hauteur=390):
+    f = go.Figure(go.Heatmap(z=np.round(a, 3), colorscale=couleurs, reversescale=inverse, zmin=bornes[0], zmax=bornes[1],
+                             colorbar=dict(title=unite, thickness=12),
+                             hovertemplate="x=%{x}  y=%{y}<br><b>%{z:.2f} " + unite + "</b><extra></extra>"))
+    f.update_yaxes(autorange="reversed", scaleanchor="x", visible=False)
+    f.update_xaxes(visible=False, constrain="domain")
+    f.update_layout(title=titre, height=hauteur, separators=", ", margin=dict(l=0, r=0, t=36, b=0), plot_bgcolor="white")
+    return f
+
+
+def vue_3d(pts, coul, hauteur=520):
+    if len(pts) > 70000:
+        k = np.random.default_rng(0).choice(len(pts), 70000, replace=False)
+        pts, coul = pts[k], coul[k]
+    f = go.Figure(go.Scatter3d(
+        x=pts[:, 0], y=pts[:, 2], z=-pts[:, 1], mode="markers",
+        marker=dict(size=2.2, color=[f"rgb({r},{v},{b})" for r, v, b in coul]),
+        hovertemplate="à %{y:.2f} m<extra></extra>"))
+    f.update_layout(height=hauteur, margin=dict(l=0, r=0, t=0, b=0), scene=dict(
+        xaxis_title="X (m)", yaxis_title="Profondeur (m)", zaxis_title="Hauteur (m)", aspectmode="data",
+        camera=dict(eye=dict(x=-.3, y=-.95, z=.08), center=dict(x=.03, y=0, z=-.13))))
+    return f
+
+
+g0, d0, verite = scene()
+with st.sidebar:
+    st.header("Réglages")
+    methode = st.selectbox("Méthode", list(S.METHODES), index=3, format_func=S.METHODES.get)
+    w = st.slider("Taille de la fenêtre", 5 if methode == "bm" else 3, S.FENETRE_MAX[methode], S.FENETRE[methode], 2,
+                  key=f"w_{methode}", help="Petite : précise mais instable. Grande : stable mais floue.")
+    nb = st.select_slider("Décalage maximal cherché", [16, 32, 48, 64, 80, 96], 64)
+    bruit = st.slider("Bruit ajouté aux images", 0, 40, 0, 5)
+    st.caption("Sujet 30 – Introduction to Depth Estimation and 3D Vision")
+
+st.title("Voir la profondeur avec deux images")
+g, d, disp, ms = calcul(g0, d0, methode, nb, w, bruit)
+z, zv = G.profondeur(disp), G.profondeur(verite)
+t1, t2, t3, t4, t5, t6 = st.tabs(["1. Le principe", "2. Carte de profondeur", "3. Scène 3D", "4. Mesurer", "5. Le mot caché", "6. Vos images"])
+
+@st.fragment
+def onglet_principe():
+    a, b = st.columns([1, 1.25])
+    with a:
+        st.subheader("Un objet proche se décale plus")
+        Z = st.slider("Distance de l'objet (m)", 1.0, 10.0, 2.5, .1)
+        B = st.slider("Écart entre les caméras (cm)", 5, 40, 19) / 100
+        dec = D.FOCALE * B / Z
+        st.latex(r"d = \frac{f\,B}{Z} \quad\Longleftrightarrow\quad Z = \frac{f\,B}{d}")
+        x, y = st.columns(2)
+        x.metric("Décalage", f"{dec:.0f} pixels")
+        y.metric("Effet d'une erreur de 1 px", fr(100 * Z / (dec - 1) if dec > 1 else np.nan) + " cm")
+    with b:
+        f = go.Figure()
+        for cx, nom in ((-B / 2, "Caméra gauche"), (B / 2, "Caméra droite")):
+            f.add_trace(go.Scatter(x=[cx, 0], y=[0, Z], mode="lines+markers", line=dict(color="#257de0", width=2), marker=dict(size=11), name=nom, hoverinfo="skip"))
+            f.add_annotation(x=cx, y=0, text=nom, yshift=-20, xshift=-45 if cx < 0 else 45, showarrow=False)
+        f.add_trace(go.Scatter(x=[0], y=[Z], mode="markers", marker=dict(size=20, color="#f47230"), hoverinfo="skip"))
+        f.add_annotation(x=0, y=Z, text=f"Objet à {fr(Z)} m", yshift=24, showarrow=False)
+        f.update_layout(height=430, showlegend=False, margin=dict(l=0, r=0, t=10, b=10), plot_bgcolor="white", title="")
+        f.update_xaxes(range=[-.45, .45], visible=False)
+        f.update_yaxes(range=[-.9, 11], title="Distance (m)", gridcolor="#e7e7e7")
+        st.plotly_chart(f, width="stretch", config=GRAPHE)
+
+
+with t1:
+    onglet_principe()
+
+with t2:
+    m = S.mesurer(disp, verite) if np.isfinite(disp).any() else None
+    if m:
+        c = st.columns(4)
+        c[0].metric("Pixels avec réponse", fr(m["densite"]) + " %")
+        c[1].metric("Erreur moyenne", fr(m["mae"], 2) + " px")
+        c[2].metric("Faux ou sans réponse", fr(m["bad2_total"]) + " %", help="Erreur de plus de 2 pixels, ou aucune réponse")
+        c[3].metric("Temps de calcul", f"{ms:.0f} ms")
+    a, b = st.columns(2)
+    with a:
+        st.markdown("**Image gauche**")
+        st.image(g, width="stretch")
+        st.markdown("**Image droite**")
+        st.image(d, width="stretch")
+    with b:
+        st.plotly_chart(carte(z, "Profondeur calculée (survolez l'image)", "m", inverse=True, bornes=(2, 5.2)), width="stretch", config=GRAPHE)
+        choix = st.radio("Comparer avec", ["Vérité terrain", "Carte des erreurs"], horizontal=True)
+        if choix == "Vérité terrain":
+            st.plotly_chart(carte(zv, "Profondeur réelle (Middlebury)", "m", inverse=True, bornes=(2, 5.2)), width="stretch", config=GRAPHE)
+        else:
+            st.plotly_chart(carte(np.abs(disp - verite), "Erreur sur le décalage", "px", "Reds", bornes=(0, 8)), width="stretch", config=GRAPHE)
+
+
+@st.fragment
+def onglet_3d():
+    a, b = st.columns(2)
+    source = a.radio("Points", ["Profondeur calculée", "Vérité terrain"], horizontal=True)
+    zmax = b.slider("Masquer ce qui est plus loin que (m)", 2.2, 6.5, 6.5, .1)
+    pts, coul = G.nuage(z if source == "Profondeur calculée" else zv, g, z_max=zmax)
+    st.caption(f"{len(pts):,} points, 70 000 affichés au maximum. Glissez pour tourner, molette pour zoomer.".replace(",", " ", 1))
+    st.plotly_chart(vue_3d(pts, coul), width="stretch", config=GRAPHE)
+
+
+with t3:
+    onglet_3d()
+
+
+@st.fragment
+def onglet_mesure():
+    r = json.loads((D.DOSSIER / "roues.json").read_text())
+    a, b = st.columns([1, 2])
+    h, l = z.shape
+    with a:
+        st.subheader("Distance entre deux points")
+        xa = st.slider("Point A : horizontal", 0, l - 1, r["arriere"][0])
+        ya = st.slider("Point A : vertical", 0, h - 1, r["arriere"][1])
+        xb = st.slider("Point B : horizontal", 0, l - 1, r["avant"][0])
+        yb = st.slider("Point B : vertical", 0, h - 1, r["avant"][1])
+        est, vrai = G.distance(z, (xa, ya), (xb, yb)), G.distance(zv, (xa, ya), (xb, yb))
+        st.metric("Distance calculée", f"{fr(100 * est)} cm" if est else "pas de réponse ici")
+        st.metric("Distance de référence (Middlebury)", f"{fr(100 * vrai)} cm" if vrai else "inconnue ici")
+    with b:
+        img = g.copy()
+        cv2.line(img, (xa, ya), (xb, yb), (244, 114, 48), 3, cv2.LINE_AA)
+        for p, n in (((xa, ya), "A"), ((xb, yb), "B")):
+            cv2.circle(img, p, 8, (255, 255, 255), -1, cv2.LINE_AA)
+            cv2.circle(img, p, 6, (244, 114, 48), -1, cv2.LINE_AA)
+            for coul, e in (((0, 0, 0), 6), ((255, 255, 255), 2)):
+                cv2.putText(img, n, (p[0] + 10, p[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, .8, coul, e, cv2.LINE_AA)
+        st.image(img, width="stretch")
+        st.caption("L'échelle vient de la calibration publiée. Une Yamaha Maxim fait en réalité 1,37 à 1,45 m entre les roues : "
+                   "la forme est juste, mais l'échelle publiée semble trop petite (voir le rapport).")
+
+
+with t4:
+    onglet_mesure()
+
+
+@st.fragment
+def onglet_mot():
+    st.subheader("Un mot invisible dans chaque image, visible seulement avec les deux")
+    mot = st.text_input("Mot à cacher (sans accent)", "EMSI", max_chars=8).strip() or "3D"
+    mot = mot.encode("ascii", "ignore").decode() or "3D"
+    jg, jd, _ = D.stereogramme(mot)
+    a, b = st.columns(2)
+    a.image(jg, "Image gauche : des points au hasard", width="stretch")
+    b.image(jd, "Image droite : des points au hasard", width="stretch")
+    if st.toggle("Révéler le mot"):
+        st.plotly_chart(carte(S.disparite_sad(jg, jd, 24, 9, coherence=False), "Décalage calculé", "px", bornes=(0, 16)), width="stretch", config=GRAPHE)
+
+
+with t5:
+    onglet_mot()
+
+with t6:
+    st.write("Chargez deux photos **rectifiées** : prises côte à côte, avec les mêmes lignes horizontales.")
+    a, b = st.columns(2)
+    fg, fd = a.file_uploader("Image gauche", ["png", "jpg", "jpeg"]), b.file_uploader("Image droite", ["png", "jpg", "jpeg"])
+    if fg and fd:
+        lire = lambda f: cv2.imdecode(np.frombuffer(f.getvalue(), np.uint8), cv2.IMREAD_COLOR)
+        ig, id_ = lire(fg), lire(fd)
+        if ig is None or id_ is None:
+            st.error("Une des deux images est illisible.")
+        elif ig.shape != id_.shape:
+            st.error("Les deux images doivent avoir la même taille.")
+        else:
+            k = min(1, 800 / ig.shape[1])
+            ig, id_ = (cv2.cvtColor(cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for i in (ig, id_))
+            _, _, r, _ = calcul(ig, id_, methode, nb, w)
+            a.image(ig, width="stretch")
+            b.plotly_chart(carte(r, "Décalage (grand = proche)", "px"), width="stretch", config=GRAPHE)
+            st.caption("Sans calibration, on obtient l'ordre des distances, pas des mètres.")

@@ -1,0 +1,162 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,booktabs,tikz,csquotes}
+\usetikzlibrary{positioning,arrows.meta,calc,babel}
+
+% ---- À compléter (vide = non affiché) ----
+\newcommand{\auteur}{Fahdi Aniss}
+\newcommand{\binome}{}
+% ------------------------------------------
+
+\input{../rapport/chiffres}
+\graphicspath{{../rapport/figures/}{../rapport/captures/}}
+\definecolor{bleu}{HTML}{257DE0}\definecolor{nuit}{HTML}{0E3D7E}\definecolor{orange}{HTML}{F47230}\definecolor{clair}{HTML}{F3F6FA}\definecolor{gris}{HTML}{666666}
+\input{../rapport/schemas}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=nuit}\setbeamercolor{structure}{fg=bleu}\setbeamercolor{normal text}{fg=black!85}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamertemplate{itemize item}{\color{bleu}\textbullet}
+\setbeamertemplate{footline}{\hfill\color{gris}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{6mm}\vspace{3mm}}
+\setbeamertemplate{frametitle}{\vspace{4mm}\insertframetitle\par}
+\tikzset{b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,inner sep=6pt,minimum height=13mm,font=\small},fl/.style={-{Stealth[length=2.5mm]},thick,draw=gris}}
+\newcommand{\grand}[2]{\begin{minipage}[t]{.31\textwidth}\centering{\color{bleu}\Large\bfseries #1}\\[2mm]{\small #2}\end{minipage}}
+\hypersetup{pdftitle={Estimation de la profondeur et vision 3D}}
+
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north west,inner sep=0pt] at ([xshift=8mm,yshift=-5mm]current page.north west){\includegraphics[width=36mm]{logo-emsi}};
+\end{tikzpicture}
+\par\vspace{21mm}\centering
+{\color{gris}\small Projet Artificial Vision -- Sujet 30 : \textit{Introduction to Depth Estimation and 3D Vision}}\\[3mm]
+{\color{nuit}\LARGE\bfseries Estimation de la profondeur et vision 3D}\\[2mm]
+{\large Voir la 3\textsuperscript{e} dimension avec deux photos}\\[4mm]
+\includegraphics[height=22mm]{gauche}\hspace{2mm}\includegraphics[height=22mm]{disparite_wls}\\[3mm]
+{\bfseries\auteur\ifx\binome\empty\else\ et \binome\fi}\\{\small\color{gris}Année universitaire 2026--2027}
+\end{frame}
+
+\begin{frame}{Une photo ne donne pas la distance des objets}
+\begin{columns}[c]
+\begin{column}{.5\textwidth}\includegraphics[width=\textwidth]{gauche}\end{column}
+\begin{column}{.45\textwidth}
+Pourtant, c'est indispensable pour :
+\begin{itemize}\setlength\itemsep{3mm}
+\item une voiture autonome
+\item un robot qui saisit un objet
+\item un casque de réalité augmentée
+\end{itemize}\vspace{5mm}
+\textbf{\color{orange}Comment retrouver cette distance ?}
+\end{column}\end{columns}
+\end{frame}
+
+\begin{frame}{Les indices de profondeur}
+\centering\resizebox{\textwidth}{!}{\schemaIndices}\\[7mm]
+Les trois premiers demandent de \textbf{connaître} la scène.\\[1mm]
+Le dernier repose sur la \textbf{\color{orange}géométrie} : on peut le calculer.
+\end{frame}
+
+\begin{frame}{Deux images suffisent : l'expérience de Julesz}
+\centering\includegraphics[width=\textwidth]{julesz}\\[5mm]
+Chaque image ne contient que des points au hasard.\\ Le mot n'apparaît qu'en \textbf{comparant} les deux images.
+\end{frame}
+
+\begin{frame}{Un objet proche se décale plus}
+\begin{columns}[c]
+\begin{column}{.55\textwidth}\centering\resizebox{\textwidth}{!}{\schemaStereo}\end{column}
+\begin{column}{.4\textwidth}
+Le décalage s'appelle la \textbf{disparité} :
+\[d = x_G - x_D\]
+La profondeur s'en déduit :
+\[\boxed{\,Z=\frac{f\,B}{d}\,}\]
+{\small\color{gris}$f$ : focale \quad $B$ : écart entre caméras}
+\end{column}\end{columns}
+\end{frame}
+
+\begin{frame}{La chaîne de traitement}
+\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[b](a){Deux images\\alignées};\node[b,right=of a,fill=orange!15,draw=orange](c){\textbf{Trouver}\\\textbf{les pixels}\\\textbf{identiques}};\node[b,right=of c](d){Carte de\\disparité};\node[b,right=of d](e){Profondeur};\node[b,right=of e](f){Scène 3D};
+\foreach \i/\j in {a/c,c/d,d/e,e/f}{\draw[fl](\i)--(\j);}\end{tikzpicture}\\[7mm]
+\includegraphics[width=.86\textwidth]{scene}\\[1mm]
+{\scriptsize\color{gris}Scène réelle Middlebury 2014, avec des distances mesurées séparément : on peut chiffrer chaque erreur.}
+\end{frame}
+
+\begin{frame}{Notre méthode : comparer de petites fenêtres}
+On glisse une fenêtre sur la même ligne et on garde le \textbf{meilleur} décalage.\\[3mm]
+\centering\includegraphics[width=.95\textwidth]{cout}\\[3mm]
+Sur une surface lisse, tout se ressemble : c'est là que la méthode se trompe.
+\end{frame}
+
+\begin{frame}{Quatre méthodes comparées}
+\centering\includegraphics[width=.98\textwidth]{comparaison}\\[1mm]
+{\small En haut : clair = proche, blanc = sans réponse. En bas : rouge = erreur.}
+\end{frame}
+
+\begin{frame}{Les résultats}
+\centering\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lrrr}\toprule
+Méthode & Pixels faux ou vides & Erreur moyenne & Temps\\\midrule
+SAD, codée à la main & \SadTotal\,\% & \SadMae\ px & \SadMs\ ms\\
+StereoBM & \BmTotal\,\% & \BmMae\ px & \textbf{\BmMs\ ms}\\
+SGBM & \SgbmTotal\,\% & \textbf{\SgbmMae\ px} & \SgbmMs\ ms\\
+SGBM + filtre WLS & \textbf{\WlsTotal\,\%} & \WlsMae\ px & \WlsMs\ ms\\\bottomrule
+\end{tabular}\\[6mm]
+\textbf{SGBM} demande aux pixels voisins d'être d'accord.\\ \textbf{WLS} bouche les trous, mais invente parfois des valeurs.
+\end{frame}
+
+\begin{frame}{Plus c'est loin, moins c'est précis}
+\begin{columns}[c]
+\begin{column}{.6\textwidth}\includegraphics[width=\textwidth]{erreur_profondeur}\end{column}
+\begin{column}{.36\textwidth}
+\[\Delta Z\approx\frac{Z^2}{fB}\,\Delta d\]
+\vspace{1mm}
+\begin{itemize}\setlength\itemsep{3mm}
+\item de près : \textbf{\ErrZPres\ cm}
+\item au fond : \textbf{\ErrZLoin\ cm}
+\end{itemize}\vspace{3mm}
+La mesure confirme la formule.
+\end{column}\end{columns}
+\end{frame}
+
+\begin{frame}{La scène reconstruite en 3D}
+\centering\includegraphics[width=\textwidth]{nuage}\\[4mm]
+\NbPoints{} points en couleur, vus sous des angles jamais photographiés.
+\end{frame}
+
+\begin{frame}{Toujours vérifier avec le monde réel}
+\begin{columns}[c]
+\begin{column}{.5\textwidth}\includegraphics[width=\textwidth]{mesure}\end{column}
+\begin{column}{.46\textwidth}
+\begin{itemize}\setlength\itemsep{3mm}
+\item Notre mesure : \textbf{\RouesEst\ cm}
+\item Référence Middlebury : \textbf{\RouesVrai\ cm}
+\item Fiches Yamaha Maxim : \textbf{\color{orange}137 à 145 cm}
+\end{itemize}\vspace{4mm}
+Les angles sont bons (\AnglePorte° pour 90°) : la \textbf{forme} est juste, mais l'\textbf{échelle} publiée semble trop petite.
+\end{column}\end{columns}
+\end{frame}
+
+\begin{frame}{Démonstration}
+\centering
+{\setlength{\fboxsep}{0pt}\color{gris!50}\fbox{\includegraphics[width=.47\textwidth]{scene3d.png}}\hspace{3mm}\fbox{\includegraphics[width=.47\textwidth]{mot.png}}}\\[5mm]
+Changer de méthode, tourner la scène, mesurer un objet, cacher un mot.
+\end{frame}
+
+\begin{frame}{Limites et suite}
+\begin{columns}[T]
+\begin{column}{.47\textwidth}\textbf{\color{orange}Limites}\\[2mm]
+\begin{itemize}\setlength\itemsep{2mm}\item Une seule scène réelle testée\item Murs lisses, reflets, zones cachées\item Images à aligner avant le calcul\end{itemize}\end{column}
+\begin{column}{.47\textwidth}\textbf{\color{bleu}Suite possible}\\[2mm]
+\begin{itemize}\setlength\itemsep{2mm}\item Calibrer deux téléphones\item Tester d'autres scènes\item Comparer avec MiDaS, un réseau qui n'utilise qu'une seule photo\end{itemize}\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{À retenir}
+\centering\vspace{3mm}
+\grand{2 photos}{suffisent pour retrouver la profondeur}\hfill\grand{\SadTotal{} $\to$ \WlsTotal\,\%}{de pixels faux ou vides, de la méthode simple à la meilleure}\hfill\grand{$Z^2$}{l'erreur augmente avec le carré de la distance}\\[14mm]
+{\Large\color{nuit}\bfseries Merci. Des questions ?}
+\end{frame}
+\end{document}

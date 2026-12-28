@@ -1,0 +1,328 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,booktabs,tabularx,tikz,csquotes}
+\usetikzlibrary{positioning,arrows.meta,calc,babel}
+
+% ---- À compléter (vide = non affiché) ----
+\newcommand{\auteur}{Fahdi Aniss}
+\newcommand{\binome}{}
+% ------------------------------------------
+
+\input{../rapport/chiffres}
+\graphicspath{{../rapport/figures/}{../rapport/captures/}}
+\definecolor{bleu}{HTML}{257DE0}\definecolor{nuit}{HTML}{0E3D7E}\definecolor{orange}{HTML}{F47230}\definecolor{clair}{HTML}{EAF2FC}\definecolor{gris}{HTML}{666666}\definecolor{vert}{HTML}{0A8F1E}\definecolor{rouge}{HTML}{DC3C3D}
+\input{../rapport/schemas}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=nuit}\setbeamercolor{structure}{fg=bleu}\setbeamercolor{normal text}{fg=black!85}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{itemize item}{\color{bleu}\textbullet}
+\setbeamertemplate{footline}{\hfill\color{gris}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{6mm}\vspace{2mm}}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par}
+\tikzset{b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,inner sep=5pt,minimum height=13mm,font=\small},fl/.style={-{Stealth[length=2.5mm]},thick,draw=gris},
+  px/.style={draw=gris,minimum width=11mm,minimum height=8mm,font=\small,inner sep=0pt}}
+% Phrase simple en bas de chaque diapositive.
+\newcommand{\clair}[1]{\vfill\begin{tikzpicture}\node[fill=clair,rounded corners=3pt,inner sep=6pt,text width=.955\textwidth,align=flush left,font=\small]{\textbf{\color{nuit}En clair :} #1};\end{tikzpicture}\vspace{4mm}}
+\hypersetup{pdftitle={La vision 3D expliquée simplement}}
+
+\begin{document}
+% 1
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north west,inner sep=0pt] at ([xshift=8mm,yshift=-5mm]current page.north west){\includegraphics[width=36mm]{logo-emsi}};
+\end{tikzpicture}
+\par\vspace{21mm}\centering
+{\color{gris}\small Projet Artificial Vision -- Sujet 30 : \textit{Introduction to Depth Estimation and 3D Vision}}\\[3mm]
+{\color{nuit}\LARGE\bfseries Comment un ordinateur voit en 3D}\\[2mm]
+{\large Le projet expliqué pas à pas}\\[3mm]
+\includegraphics[height=22mm]{gauche}\hspace{2mm}\includegraphics[height=22mm]{disparite_wls}\\[3mm]
+{\bfseries\auteur\ifx\binome\empty\else\ et \binome\fi}\\{\small\color{gris}Année universitaire 2026--2027}
+\end{frame}
+
+% 2
+\begin{frame}{Le projet en une image}
+\centering
+\begin{tikzpicture}[node distance=11mm]
+\node(a){\begin{tabular}{c}\includegraphics[height=17mm]{gauche}\\[1mm]\includegraphics[height=17mm]{droite}\end{tabular}};
+\node[right=of a](c){\includegraphics[height=27mm]{disparite_wls}};
+\node[right=of c](e){\includegraphics[height=27mm]{vue3d}};
+\draw[fl](a)--(c);\draw[fl](c)--(e);
+\node[below=0mm of a,font=\small,align=center]{\textbf{1. On donne}\\deux photos};
+\node[below=4mm of c,font=\small,align=center]{\textbf{2. Le programme calcule}\\la distance de chaque point};
+\node[below=4mm of e,font=\small,align=center]{\textbf{3. On obtient}\\une scène en 3D};
+\end{tikzpicture}
+\clair{à partir de deux photos ordinaires, le programme retrouve à quelle distance se trouve chaque objet, puis il reconstruit la scène en 3D.}
+\end{frame}
+
+% 3
+\begin{frame}{Le problème : une photo est plate}
+\begin{columns}[c]
+\begin{column}{.56\textwidth}\centering
+\begin{tikzpicture}[scale=.95,font=\small]
+\fill[nuit](0,0)circle(3pt);\node[below]at(0,-.15){Caméra};
+\draw[gris,dashed](0,0)--(6.6,1.65);\draw[gris,dashed](0,0)--(6.6,-1.65);
+\draw[line width=4pt,orange](2.4,-.6)--(2.4,.6);\node[below,align=center]at(2.4,-.75){Petit objet\\proche};
+\draw[line width=4pt,bleu](6,-1.5)--(6,1.5);\node[below,align=center]at(6,-1.6){Grand objet\\loin};
+\end{tikzpicture}\end{column}
+\begin{column}{.41\textwidth}
+Ces deux objets occupent \textbf{la même place} sur la photo.\\[4mm]
+Avec une seule photo, on ne peut donc pas être sûr de la distance.\\[4mm]
+{\small Or un robot ou une voiture autonome doit la connaître pour ne pas heurter un obstacle.}
+\end{column}\end{columns}
+\clair{en prenant une photo, on perd une information : la distance. Notre but est de la retrouver.}
+\end{frame}
+
+% 4
+\begin{frame}{L'idée vient de nos deux yeux}
+\begin{columns}[c]
+\begin{column}{.5\textwidth}\textbf{\color{orange}Faites l'essai :}
+\begin{enumerate}\setlength\itemsep{2mm}
+\item Tendez un pouce devant vous.
+\item Fermez l'œil gauche, puis l'œil droit.
+\item Le pouce semble \textbf{sauter} de côté.
+\item Rapprochez-le : il saute \textbf{encore plus}.
+\end{enumerate}\end{column}
+\begin{column}{.47\textwidth}\centering
+\begin{tikzpicture}[font=\footnotesize]
+\draw[rounded corners=2pt,gris](0,0)rectangle(2.6,2.4);\draw[rounded corners=2pt,gris](3.2,0)rectangle(5.8,2.4);
+\foreach \x/\p in {0/1.75,3.2/.85}{
+\fill[bleu!40](\x+1.05+\p*.12,1.45)rectangle(\x+1.45+\p*.12,2.05);
+\fill[orange,rounded corners=4pt](\x+\p-.2,.1)rectangle(\x+\p+.2,1.3);}
+\node[below]at(1.3,0){Œil gauche};\node[below]at(4.5,0){Œil droit};
+\node[orange]at(2.9,-.75){Pouce proche : grand saut};\node[bleu]at(2.9,-1.2){Maison au loin : elle bouge à peine};
+\end{tikzpicture}\end{column}\end{columns}
+\clair{plus un objet est proche, plus il se décale entre les deux yeux. Le cerveau s'en sert pour sentir la distance. Nous remplaçons les yeux par deux caméras.}
+\end{frame}
+
+% 5
+\begin{frame}{On voit le même décalage sur nos deux photos}
+\centering\includegraphics[width=.86\textwidth]{simple_decalage}
+\clair{entre les deux photos, le phare se déplace de 58 pixels et le carton de 21 seulement. Le phare est donc plus proche. Le cercle fin montre la position dans la photo de gauche.}
+\end{frame}
+
+% 6
+\begin{frame}{Six mots à connaître}
+\centering\small\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\textwidth}{>{\bfseries\color{nuit}}lX}\toprule
+Pixel & un petit point coloré de la photo\\
+Disparité & le décalage d'un point entre les deux photos, en pixels\\
+Profondeur & la distance entre la caméra et l'objet, en mètres\\
+Carte de profondeur & une image où la couleur indique la distance\\
+Vérité terrain & les vraies distances, mesurées à part, pour vérifier nos résultats\\
+Nuage de points & beaucoup de points placés dans l'espace, qui forment la scène 3D\\\bottomrule
+\end{tabularx}
+\clair{tout le projet consiste à mesurer la \textbf{disparité} pour en déduire la \textbf{profondeur}.}
+\end{frame}
+
+% 7
+\begin{frame}{Du décalage à la distance : une seule formule}
+\begin{columns}[c]
+\begin{column}{.46\textwidth}\centering\resizebox{\textwidth}{!}{\schemaStereo}\end{column}
+\begin{column}{.51\textwidth}
+\[\text{distance}=\frac{\text{focale}\times\text{écart entre caméras}}{\text{décalage}}\]
+\[Z=\frac{f\times B}{d}\]
+{\small\textbf{Focale} $f$ : le zoom de la caméra.\\ \textbf{Écart} $B$ : la distance entre les caméras.\\ Ces deux valeurs sont connues et fixes.\par}\end{column}\end{columns}
+\clair{on divise un nombre fixe par le décalage. Si le décalage est grand, la distance est petite.}
+\end{frame}
+
+% 8
+\begin{frame}{Un exemple avec de vrais nombres}
+Pour nos caméras, focale $\times$ écart $=$ \textbf{192}. Un réglage des caméras oblige aussi à ajouter \textbf{31} au décalage mesuré.\\[4mm]
+\centering\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{lcccc}\toprule
+Objet & Décalage mesuré & On ajoute 31 & Calcul & Distance\\\midrule
+\textbf{\color{rouge}Phare} & 58 & 89 & $192 \div 89$ & \textbf{2,2 m}\\
+\textbf{\color{bleu}Carton} & 21 & 52 & $192 \div 52$ & \textbf{3,7 m}\\\bottomrule
+\end{tabular}\\[4mm]
+{\small Le programme fait ce petit calcul pour chaque pixel, soit environ 370\,000 fois.}
+\clair{une addition et une division suffisent pour passer du décalage à la distance en mètres.}
+\end{frame}
+
+% 9
+\begin{frame}{La preuve : un mot invisible à l'œil nu}
+\centering\includegraphics[width=.97\textwidth]{julesz}\\[2mm]
+\begin{minipage}{.94\textwidth}\small
+\textbf{Comment ça marche ?} On remplit deux images de points au hasard. Dans l'une, les points qui forment le mot sont un peu plus décalés que les autres. Le programme cherche ces décalages et le mot apparaît.
+\end{minipage}
+\clair{aucune des deux images ne montre le mot. Il n'existe que dans leur \textbf{différence}. Le décalage suffit donc pour voir en relief. Expérience de Béla Julesz, 1960.}
+\end{frame}
+
+% 10
+\begin{frame}{Les étapes du programme}
+\centering
+\begin{tikzpicture}[node distance=4mm,b/.append style={text width=21mm,minimum height=27mm,inner sep=4pt,font=\footnotesize}]
+\node[b](a){\textbf{1. Prendre}\\[1mm]deux photos alignées};
+\node[b,right=of a,fill=orange!15,draw=orange](c){\textbf{2. Chercher}\\[1mm]le même point dans les deux photos};
+\node[b,right=of c](d){\textbf{3. Mesurer}\\[1mm]son décalage en pixels};
+\node[b,right=of d](e){\textbf{4. Calculer}\\[1mm]sa distance avec la formule};
+\node[b,right=of e](f){\textbf{5. Placer}\\[1mm]le point dans l'espace 3D};
+\foreach \i/\j in {a/c,c/d,d/e,e/f}{\draw[fl](\i)--(\j);}
+\end{tikzpicture}\\[5mm]
+{\small \textbf{Photos alignées} : un même point est à la même hauteur dans les deux images.\\ On cherche donc sur une seule ligne, et non dans toute l'image.}
+\clair{les étapes 3, 4 et 5 sont faciles. Toute la difficulté est à l'étape 2 : \textbf{retrouver le même point}.}
+\end{frame}
+
+% 11
+\begin{frame}{Comment retrouver le même point ?}
+\begingroup\small Pour l'ordinateur, un pixel est un nombre : 0 = noir, 255 = blanc. On compare un petit morceau de la photo de gauche avec plusieurs morceaux de la photo de droite.\par\endgroup\vspace{2mm}
+\centering
+\begin{tikzpicture}[font=\small,y=9mm]
+\foreach \val/\x in {10/0,50/1.1,90/2.2}{\node[px,fill=orange!25]at(\x,0){\val};}
+\node[left]at(-.8,0){\textbf{Morceau cherché}};
+\foreach \y/\pa/\pb/\pc/\som/\tot/\fond in {-1.15/80/20/40/{$70+30+50$}/150/white,-2.05/12/48/91/{$2+2+1$}/5/vert!25,-2.95/40/90/10/{$30+40+80$}/150/white}{
+\node[px,fill=\fond]at(0,\y){\pa};\node[px,fill=\fond]at(1.1,\y){\pb};\node[px,fill=\fond]at(2.2,\y){\pc};
+\node[right]at(3.3,\y){écarts : \som{} $=$ \textbf{\tot}};}
+\node[left]at(-.8,-1.15){Décalage 1};\node[left]at(-.8,-2.05){\textbf{\color{vert}Décalage 2}};\node[left]at(-.8,-2.95){Décalage 3};
+\node[right,vert]at(7.35,-2.05){\textbf{$\leftarrow$ le plus petit}};
+\end{tikzpicture}
+\clair{on additionne les écarts entre les nombres. Le total le plus petit indique le morceau le plus ressemblant, donc le bon décalage. Cette méthode s'appelle \textbf{SAD}, et nous l'avons programmée.}
+\end{frame}
+
+% 12
+\begin{frame}{Pourquoi le programme se trompe parfois}
+\centering\includegraphics[width=.86\textwidth]{simple_texture}
+\clair{le moteur a beaucoup de détails : chaque morceau est unique. Sur la porte blanche, tous les morceaux se ressemblent, et le programme ne sait pas lequel choisir. Autre difficulté : un point visible sur une seule des deux photos.}
+\end{frame}
+
+% 13
+\begin{frame}{Quatre méthodes, de la plus simple à la meilleure}
+\centering\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{>{\bfseries\color{nuit}}l>{\raggedright\arraybackslash\hsize=1.2\hsize}X>{\raggedright\arraybackslash\hsize=.8\hsize}X}\toprule
+Méthode & \textbf{Son idée} & \textbf{Son point faible}\\\midrule
+1. SAD & Chaque point cherche seul le morceau le plus ressemblant & Se trompe sur les zones lisses\\
+2. StereoBM & Même idée, mais optimisée : très rapide & Laisse encore des trous\\
+3. SGBM & Chaque point tient aussi compte de ses voisins & Quelques trous près des bords\\
+4. SGBM + WLS & Un filtre remplit ensuite les trous & Invente parfois une valeur\\\bottomrule
+\end{tabularx}
+\clair{c'est comme un puzzle : choisir chaque pièce seule (1 et 2), regarder les pièces voisines (3), puis compléter les vides (4). La méthode 1 est notre code ; les autres viennent d'OpenCV.}
+\end{frame}
+
+% 14
+\begin{frame}{Ce que donne chaque méthode}
+\centering\includegraphics[width=\textwidth]{simple_methodes}\\[2mm]
+{\small \textbf{Comment lire ?} \quad Jaune : proche. \quad Violet foncé : loin. \quad Blanc : pas de réponse.}
+\clair{de gauche à droite, les taches blanches disparaissent. La moto devient nette et se sépare bien du fond.}
+\end{frame}
+
+% 15
+\begin{frame}{Quelle méthode est la meilleure ?}
+\begin{columns}[c]
+\begin{column}{.6\textwidth}\centering
+{\small\textbf{Points faux ou sans réponse} (moins = mieux)}\\[2mm]
+\begin{tikzpicture}[font=\small,x=1.4mm,y=8.5mm]
+\foreach \y/\nom/\lon/\val in {3/SAD/30.6/\SadTotal,2/StereoBM/21.1/\BmTotal,1/SGBM/12.3/\SgbmTotal,0/SGBM + WLS/8.9/\WlsTotal}{
+\node[left]at(0,\y){\nom};\fill[bleu](0,\y-.28)rectangle(\lon,\y+.28);\node[right]at(\lon,\y){\textbf{\val\,\%}};}
+\draw[gris](0,-.45)--(0,3.45);
+\end{tikzpicture}\end{column}
+\begin{column}{.37\textwidth}\small
+\textbf{Comment le sait-on ?}\\[1mm]
+Les vraies distances de cette scène sont connues. On compare point par point.\\[3mm]
+Un point est \textbf{faux} si son décalage est à plus de 2 pixels de la vraie valeur.
+\end{column}\end{columns}
+\clair{sur 100 points, notre méthode simple en rate environ 31. La meilleure en rate environ 9.}
+\end{frame}
+
+% 16
+\begin{frame}{Le résultat : une distance pour chaque point}
+\centering\includegraphics[width=.92\textwidth]{simple_carte}
+\clair{la couleur remplace la distance. La moto est claire, car elle est proche (environ 2 m). La porte est foncée, car elle est loin (plus de 4 m).}
+\end{frame}
+
+% 17
+\begin{frame}{Plus un objet est loin, moins la mesure est précise}
+\begin{columns}[c]
+\begin{column}{.56\textwidth}\includegraphics[width=\textwidth]{courbe}\end{column}
+\begin{column}{.41\textwidth}\small
+\textbf{Comment lire la courbe ?}\\[1mm]
+Elle donne le décalage pour chaque distance.\\[3mm]
+\textbf{Ce que nous avons mesuré :}
+\\[1mm]Erreur de près : \textbf{\ErrZPres\ cm}\\ Erreur au fond : \textbf{\ErrZLoin\ cm}
+\end{column}\end{columns}
+\clair{de 2 à 3 m, le décalage change beaucoup (\PasPres{} pixels). De 8 à 9 m, il change à peine (\PasLoin{} pixels). Au loin, une petite erreur de décalage devient donc une grande erreur de distance.}
+\end{frame}
+
+% 18
+\begin{frame}{De la distance à la scène 3D}
+\centering\includegraphics[width=.97\textwidth]{nuage}
+\clair{chaque pixel a maintenant une position gauche-droite, une hauteur et une distance. On le place dans l'espace avec sa couleur, et \NbPoints{} points forment la scène. Les zones blanches étaient cachées par la moto.}
+\end{frame}
+
+% 19
+\begin{frame}{Nous avons vérifié avec une vraie moto}
+\begin{columns}[c]
+\begin{column}{.4\textwidth}\includegraphics[width=\textwidth]{mesure}\end{column}
+\begin{column}{.57\textwidth}\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\textbf{Distance entre les deux roues}\\[2mm]
+\begin{tabular}{lr}\toprule
+Notre calcul & \textbf{\RouesEst\ cm}\\ Valeur fournie avec les photos & \textbf{\RouesVrai\ cm}\\ Vraies motos de ce type & \textbf{\color{orange}137 à 145 cm}\\\bottomrule\end{tabular}\\[4mm]
+Notre calcul est fidèle aux données. Mais ces données donnent une moto trop petite.
+\end{column}\end{columns}
+\clair{c'est comme une carte routière dont l'échelle serait fausse : les formes et les angles sont bons, mais pas les longueurs. L'écart entre caméras fourni semble trop petit ; nous n'avons pas pu le confirmer.}
+\end{frame}
+
+% 20
+\begin{frame}{L'application : tout essayer en direct}
+\begin{columns}[c]
+\begin{column}{.49\textwidth}
+{\setlength{\fboxsep}{0pt}\color{gris!50}\fbox{\includegraphics[width=\textwidth]{carte.png}}}
+\end{column}
+\begin{column}{.48\textwidth}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}r@{\ \ }>{\raggedright\arraybackslash}p{.88\textwidth}@{}}
+\textbf{\color{bleu}1} & \textbf{Le principe} : éloigner un objet et voir le décalage changer\\
+\textbf{\color{bleu}2} & \textbf{Carte de profondeur} : comparer les méthodes\\
+\textbf{\color{bleu}3} & \textbf{Scène 3D} : la tourner à la souris\\
+\textbf{\color{bleu}4} & \textbf{Mesurer} : distance entre deux points\\
+\textbf{\color{bleu}5} & \textbf{Le mot caché} : cacher son propre mot\\
+\textbf{\color{bleu}6} & \textbf{Vos images} : charger deux autres photos\\
+\end{tabular}\end{column}\end{columns}
+\clair{chaque onglet montre une étape de cette présentation. À gauche, on choisit la méthode et ses réglages ; le résultat change aussitôt.}
+\end{frame}
+
+% 21
+\begin{frame}{Démonstration}
+\begin{columns}[T]
+\begin{column}{.31\textwidth}\centering{\setlength{\fboxsep}{0pt}\color{gris!50}\fbox{\includegraphics[width=\textwidth]{mot.png}}}\\[2mm]\small\textbf{1. Le mot caché}\\Donnez-nous un mot. Il disparaît, puis le programme le retrouve.\end{column}
+\begin{column}{.31\textwidth}\centering{\setlength{\fboxsep}{0pt}\color{gris!50}\fbox{\includegraphics[width=\textwidth]{carte.png}}}\\[2mm]\small\textbf{2. Les méthodes}\\On passe de SAD à SGBM + WLS : les trous disparaissent.\end{column}
+\begin{column}{.31\textwidth}\centering{\setlength{\fboxsep}{0pt}\color{gris!50}\fbox{\includegraphics[width=\textwidth]{scene3d.png}}}\\[2mm]\small\textbf{3. La scène 3D}\\On tourne autour de la moto avec la souris.\end{column}
+\end{columns}
+\clair{les calculs se font en direct sur l'ordinateur, sans connexion internet.}
+\end{frame}
+
+% 22
+\begin{frame}{Avec quoi le projet est-il fait ?}
+\begin{columns}[T]
+\begin{column}{.47\textwidth}\textbf{\color{bleu}Écrit pour ce projet}\\[2mm]
+\begin{itemize}\small\setlength\itemsep{1.5mm}\item la méthode SAD\item le mot caché\item le calcul des distances et de la 3D\item la mesure des erreurs\item l'application et ses tests\end{itemize}\end{column}
+\begin{column}{.5\textwidth}\textbf{\color{orange}Outils et données existants}\\[2mm]
+\begin{itemize}\small\setlength\itemsep{1.5mm}\item \textbf{Python} : le langage\item \textbf{OpenCV} : les méthodes StereoBM, SGBM et le filtre WLS\item \textbf{Streamlit} et \textbf{Plotly} : l'affichage\item \textbf{Middlebury 2014} : les deux photos et les vraies distances\end{itemize}\end{column}
+\end{columns}
+\clair{nous avons programmé une méthode simple pour comprendre, puis nous l'avons comparée à des méthodes reconnues.}
+\end{frame}
+
+% 23
+\begin{frame}{Ce qui ne marche pas encore}
+\centering\small\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{\color{orange}Limite} & \textbf{\color{bleu}Amélioration possible}\\\midrule
+Les murs lisses et les reflets trompent le programme & Utiliser un réseau de neurones entraîné pour ces cas\\
+Une seule scène réelle a été testée & Refaire les mesures sur d'autres scènes\\
+Les photos doivent déjà être alignées & Calibrer deux téléphones avec un damier imprimé\\
+Il faut toujours deux photos & Comparer avec MiDaS, un réseau qui utilise une seule photo\\\bottomrule
+\end{tabularx}
+\clair{le principe est solide, mais il faut de bonnes photos, avec des détails et des caméras bien réglées.}
+\end{frame}
+
+% 24
+\begin{frame}{Tout le projet en cinq phrases}
+\begin{enumerate}\setlength\itemsep{3.2mm}
+\item Une seule photo ne donne pas la distance des objets.
+\item Entre deux photos, un objet \textbf{proche} se décale \textbf{plus} qu'un objet loin.
+\item Le programme retrouve chaque point dans les deux photos et mesure son décalage.
+\item Une division transforme ce décalage en distance, puis en scène 3D.
+\item La meilleure méthode réduit les points ratés de \SadTotal\,\% à \WlsTotal\,\%.
+\end{enumerate}
+\vfill\centering{\Large\color{nuit}\bfseries Merci. Des questions ?}\vspace{8mm}
+\end{frame}
+\end{document}

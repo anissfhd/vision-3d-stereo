@@ -1,0 +1,36 @@
+% Schémas partagés par le rapport et la présentation.
+\newcommand{\schemaIndices}{%
+\begin{tikzpicture}[font=\small]
+\tikzset{cadre/.style={draw=gris!50,rounded corners=2pt}}
+\begin{scope}
+\draw[cadre](0,0)rectangle(3,2);\draw[thick,bleu](.3,0)--(1.4,1.5)(2.7,0)--(1.6,1.5);\draw[gris](0,1.5)--(3,1.5);
+\foreach \y/\w in {.25/.93,.65/.63,.95/.42,1.18/.25,1.35/.13}{\draw[bleu](1.5-\w,\y)--(1.5+\w,\y);}
+\node[below]at(1.5,0){Perspective};\end{scope}
+\begin{scope}[xshift=3.5cm]
+\draw[cadre](0,0)rectangle(3,2);\draw[gris](0,.9)--(3,.9);
+\foreach \x/\y/\s in {.7/.35/1,1.7/.72/.55,2.4/.9/.28}{\fill[orange](\x,\y+1.05*\s)circle(.2*\s);\draw[orange,line width=2.6pt*\s](\x,\y)--(\x,\y+.9*\s);}
+\node[below]at(1.5,0){Taille relative};\end{scope}
+\begin{scope}[xshift=7cm]
+\draw[cadre](0,0)rectangle(3,2);\fill[bleu!35](1.1,.8)rectangle(2.5,1.7);\fill[orange](1.1,.9)circle(.6);
+\node[below]at(1.5,0){Occultation};\end{scope}
+\begin{scope}[xshift=10.5cm]
+\draw[cadre](0,0)rectangle(3,2);
+\fill[orange!30](.6,.6)circle(.32);\fill[orange](2.1,.6)circle(.32);\draw[-{Stealth},thick](1,.6)--(1.7,.6);
+\fill[bleu!30](1.3,1.55)circle(.16);\fill[bleu](1.75,1.55)circle(.16);
+\node[below]at(1.5,0){Deux points de vue};\end{scope}
+\end{tikzpicture}}
+
+\newcommand{\schemaStereo}{%
+\begin{tikzpicture}[font=\small,scale=.95]
+\coordinate(G)at(0,0);\coordinate(D)at(4,0);\coordinate(P)at(2.6,4.4);
+\draw[gris](-1,1)--(1.2,1)(2.8,1)--(5,1);
+\draw[dashed,gris](0,0)--(0,1.7)(4,0)--(4,1.7);
+\draw[bleu,thick](G)--(P)--(D);
+\fill[orange](P)circle(3pt)node[above]{Point $P$};
+\fill[nuit](G)circle(3pt)node[below left]{Caméra gauche};\fill[nuit](D)circle(3pt)node[below right]{Caméra droite};
+\coordinate(a)at($(G)!1/4.4!(P)$);\coordinate(b)at($(D)!1/4.4!(P)$);
+\fill[bleu](a)circle(2pt)node[above right=0pt]{$x_G$};\fill[bleu](b)circle(2pt)node[above left=-1pt]{$x_D$};
+\draw[<->](0,-.75)--node[below]{écart $B$}(4,-.75);
+\draw[<->](-1.3,0)--node[left]{focale $f$}(-1.3,1);
+\draw[<->](6,0)--node[right]{profondeur $Z$}(6,4.4);\draw[dotted,gris](P)--(6,4.4)(D)--(6,0)(-1.3,0)--(G);
+\end{tikzpicture}}

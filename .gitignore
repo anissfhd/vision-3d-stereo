@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.claude/
+# LaTeX
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# Documents personnels, gardés en local
+/*.xlsx
+/presentation/guide-oral.*

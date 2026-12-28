@@ -1,0 +1,266 @@
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,amsmath,xcolor,tikz,listings,caption,float,fancyhdr,titlesec,microtype,enumitem,csquotes}
+\usetikzlibrary{positioning,arrows.meta,calc,babel}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Estimation de la profondeur et vision 3D},pdflang={fr}}
+
+% ---- À compléter (une ligne vide n'est pas affichée) --------------------------
+\newcommand{\auteur}{Fahdi Aniss}
+\newcommand{\binome}{}
+\newcommand{\encadrant}{}
+\newcommand{\annee}{2026--2027}
+% ------------------------------------------------------------------------------
+
+\definecolor{bleu}{HTML}{257DE0}\definecolor{nuit}{HTML}{0E3D7E}\definecolor{orange}{HTML}{F47230}
+\definecolor{gris}{HTML}{666666}\definecolor{clair}{HTML}{F3F6FA}\definecolor{vert}{HTML}{0A8F1E}
+\graphicspath{{figures/}{captures/}}
+\input{chiffres}\input{schemas}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 2pt}
+\setlist{itemsep=2pt,topsep=2pt}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries\color{nuit}}{\thechapter}{12pt}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{gris}\nouppercase{\leftmark}}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}\renewcommand{\headrulewidth}{0.3pt}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{clair},frame=single,rulecolor=\color{clair},
+  keywordstyle=\color{bleu}\bfseries,commentstyle=\color{gris}\itshape,stringstyle=\color{vert},breaklines=true,
+  showstringspaces=false,columns=fullflexible,keepspaces=true,captionpos=b,aboveskip=10pt,belowskip=6pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {û}{{\^u}}1 {ô}{{\^o}}1}
+\renewcommand{\lstlistingname}{Extrait}
+\makeatletter\newcommand{\lignes}[1]{\@@input tables/#1.tex }\makeatother
+\newcommand{\fichier}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\signe}[2]{\ifx#2\empty\else #1 & \textbf{#2}\\[1mm]\fi}
+
+\begin{document}
+\begin{titlepage}\centering
+\includegraphics[width=62mm]{logo-emsi}\par\vspace{4mm}
+{\large École Marocaine des Sciences de l'Ingénieur\par}
+\vfill
+{\large\color{gris}Projet Artificial Vision -- Sujet n\textsuperscript{o} 30\\[1mm]\textit{Introduction to Depth Estimation and 3D Vision}\par}\vspace{8mm}
+{\color{nuit}\Huge\bfseries Estimation de la profondeur\\[3mm] et vision 3D\par}\vspace{8mm}
+{\large Retrouver les distances et la forme d'une scène\\ à partir de deux photos\par}
+\vfill
+\includegraphics[height=52mm]{gauche}\hspace{3mm}\includegraphics[height=52mm]{disparite_wls}\par\vspace{1mm}
+{\small\color{gris}Une photo de la scène et la carte de proximité calculée (clair = proche)\par}
+\vfill
+\begin{tabular}{ll}\signe{Réalisé par :}{\auteur}\signe{Avec :}{\binome}\signe{Encadré par :}{\encadrant}\end{tabular}\par\vspace{8mm}
+Année universitaire \annee
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Résumé}\markboth{Résumé}{}
+Une photo est plate : elle ne contient pas la distance des objets. Ce projet montre comment retrouver cette distance avec deux photos prises côte à côte, comme le font nos deux yeux. C'est la \textbf{vision stéréo}.
+
+Nous avons programmé nous-mêmes une première méthode de mise en correspondance, puis nous l'avons comparée à trois méthodes de la bibliothèque OpenCV. Les essais utilisent une scène réelle du jeu de données Middlebury, dont les distances ont été mesurées séparément. Ces mesures servent de \textbf{vérité terrain} : chaque erreur est donc chiffrée.
+
+La meilleure méthode laisse \WlsTotal\,\% de pixels faux ou sans réponse, contre \SadTotal\,\% pour notre méthode simple. Le résultat est transformé en une scène 3D de \NbPoints{} points que l'on peut tourner à la souris. Une application interactive permet de refaire toutes les expériences en direct.
+
+\textbf{Mots-clés :} vision par ordinateur, stéréo, disparité, profondeur, nuage de points, OpenCV.
+\setcounter{tocdepth}{1}{\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage\pagenumbering{arabic}
+
+\chapter{Introduction}
+Une voiture autonome, un robot aspirateur ou un casque de réalité augmentée doivent savoir à quelle distance se trouvent les objets. Une caméra simple ne donne pas cette information : au moment de la prise de vue, un petit objet proche et un grand objet lointain peuvent produire la même image.
+
+Le sujet demande d'expliquer les \textbf{indices de profondeur} et la \textbf{vision stéréo} à l'aide d'illustrations ou d'un exemple existant. Nous allons un peu plus loin, avec quatre objectifs :
+\begin{enumerate}
+\item expliquer comment on perçoit la profondeur, avec une puis avec deux images ;
+\item programmer une méthode stéréo simple, pour comprendre chaque étape ;
+\item la comparer à des méthodes reconnues, avec des mesures ;
+\item reconstruire la scène en 3D et la rendre manipulable.
+\end{enumerate}
+
+\chapter{Percevoir la profondeur}
+\section{Les indices de profondeur}
+Notre cerveau utilise plusieurs indices. La figure~\ref{fig:indices} en montre quatre.
+\begin{figure}[H]\centering\resizebox{\textwidth}{!}{\schemaIndices}
+\caption{Quatre indices de profondeur. Les trois premiers existent déjà dans une seule image ; le dernier demande deux points de vue.}\label{fig:indices}\end{figure}
+\begin{itemize}
+\item \textbf{Perspective} : des lignes parallèles semblent se rejoindre au loin.
+\item \textbf{Taille relative} : un même objet paraît plus petit quand il s'éloigne.
+\item \textbf{Occultation} : un objet qui en cache un autre est devant lui.
+\item \textbf{Deux points de vue} : entre deux images, un objet proche se déplace plus qu'un objet lointain.
+\end{itemize}
+Les trois premiers indices sont utiles, mais ils demandent de \emph{connaître} la scène, par exemple la taille normale d'une personne. Le quatrième repose sur la géométrie seule : il permet un calcul direct.
+
+\section{La preuve par les points aléatoires}
+En 1960, Béla Julesz a montré que deux images suffisent, même sans aucun objet reconnaissable~\cite{julesz}. Nous avons refait son expérience (figure~\ref{fig:julesz}). Chaque image ne contient que des points tirés au hasard. Dans l'image de gauche, les points situés à l'intérieur d'un mot sont décalés de 12 pixels, et les autres de 4 pixels. Le mot est invisible dans chaque image, mais notre programme le retrouve en les comparant.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{julesz}
+\caption{Stéréogramme créé par notre programme. Le décalage calculé est juste, à un pixel près, pour \Julesz\,\% des pixels.}\label{fig:julesz}\end{figure}
+
+\chapter{Principe de la vision stéréo}
+\section{De deux images à une distance}
+Deux caméras identiques sont placées côte à côte, à une distance $B$ appelée \emph{base}. Un point $P$ apparaît à la position $x_G$ dans l'image gauche et $x_D$ dans l'image droite.
+\begin{figure}[H]\centering\schemaStereo
+\caption{Géométrie de deux caméras parallèles, vue de dessus.}\label{fig:geo}\end{figure}
+La différence $d = x_G - x_D$ s'appelle la \textbf{disparité}. Les triangles semblables de la figure~\ref{fig:geo} donnent la formule centrale du projet :
+\begin{equation}
+\boxed{\,Z = \frac{f\,B}{d}\,}\label{eq:z}
+\end{equation}
+où $f$ est la focale en pixels. La profondeur est \textbf{l'inverse} de la disparité : un objet proche a une grande disparité.
+
+\textbf{Correction pour notre scène.} Dans les images utilisées, les centres optiques des deux vues sont écartés de $\delta = 31{,}086$ pixels. La formule devient $Z = f\,B/(d+\delta)$, avec $f = 994{,}978$ pixels et $B = 193{,}001$~mm~\cite{middlebury}.
+
+\section{La précision baisse avec la distance}
+En dérivant l'équation~\eqref{eq:z}, une petite erreur $\Delta d$ sur la disparité produit une erreur sur la profondeur :
+\begin{equation}
+\Delta Z \approx \frac{Z^2}{f\,B}\,\Delta d\label{eq:err}
+\end{equation}
+L'erreur augmente donc avec le \textbf{carré} de la distance. La figure~\ref{fig:courbe} l'explique : au loin, un mètre de plus ne change presque plus l'image.
+\begin{figure}[H]\centering\includegraphics[width=.68\textwidth]{courbe}
+\caption{Décalage selon la distance pour nos caméras. Passer de 2 à 3~m change l'image de \PasPres{} pixels, mais passer de 8 à 9~m de \PasLoin{} pixels seulement.}\label{fig:courbe}\end{figure}
+
+\section{Les étapes du calcul}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm,b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,font=\footnotesize,minimum height=12mm,inner sep=5pt},fl/.style={-{Stealth[length=2.4mm]},draw=gris,thick}]
+\node[b](a){Deux images\\rectifiées};\node[b,right=of a](c){Recherche des\\correspondances};\node[b,right=of c](d){Carte de\\disparité};\node[b,right=of d](e){Profondeur\\$Z=fB/(d+\delta)$};\node[b,right=of e](f){Nuage de\\points 3D};
+\foreach \i/\j in {a/c,c/d,d/e,e/f}{\draw[fl](\i)--(\j);}\end{tikzpicture}
+\caption{Chaîne de traitement.}\end{figure}
+Des images \emph{rectifiées} sont alignées : un point se trouve sur la \textbf{même ligne} dans les deux images. La recherche se fait donc sur une ligne, et non dans toute l'image.
+
+\chapter{Méthodes et réalisation}
+\section{Notre méthode : comparaison de blocs}
+Pour chaque pixel de l'image gauche, on compare une petite fenêtre avec les fenêtres de la même ligne à droite. La ressemblance est mesurée par la somme des différences absolues (SAD) :
+\begin{equation}
+C(x,y,d)=\sum_{(i,j)\in W}\bigl|\,I_G(x+i,\,y+j)-I_D(x+i-d,\,y+j)\,\bigr|
+\end{equation}
+Le décalage retenu est celui qui a le coût le plus faible. L'extrait~\ref{lst:sad} montre le cœur du programme.
+\begin{lstlisting}[caption={Calcul des coûts pour tous les décalages (\texttt{vision3d/stereo.py}).},label=lst:sad]
+for k in range(nb_disp):
+    diff = np.full((h, l), 255.0, np.float32)
+    diff[:, k:] = np.abs(g[:, k:] - d[:, : l - k])
+    cout[k] = moyenne_fenetre(diff, w)
+meilleur = cout.argmin(0)
+\end{lstlisting}
+Trois améliorations ont été ajoutées :
+\begin{itemize}
+\item \textbf{image intégrale} : la moyenne d'une fenêtre se calcule en quatre lectures, quelle que soit sa taille ;
+\item \textbf{précision sous le pixel} : une parabole passe par les trois coûts autour du minimum, et son sommet donne une valeur décimale ;
+\item \textbf{vérification gauche-droite} : la recherche est refaite depuis l'image droite. Si les deux réponses diffèrent de plus d'un pixel, le résultat est supprimé.
+\end{itemize}
+
+\section{Pourquoi la texture est importante}
+La figure~\ref{fig:cout} montre le coût pour deux pixels réels. Sur une zone contrastée, le minimum est net. Sur une surface lisse, beaucoup de décalages se ressemblent et le programme peut se tromper.
+\begin{figure}[H]\centering\includegraphics[width=.66\textwidth]{cout}
+\caption{Coût SAD de deux pixels de la scène (fenêtre de 11). Trait pointillé : vraie disparité.}\label{fig:cout}\end{figure}
+
+\section{Les méthodes d'OpenCV}
+\begin{itemize}
+\item \textbf{StereoBM} : même idée que notre méthode, avec un filtrage préalable des images et un code très optimisé.
+\item \textbf{SGBM}~\cite{sgm} : au coût de chaque pixel s'ajoute une pénalité lorsque deux voisins ont des disparités différentes. On minimise à peu près
+\[E(D)=\sum_p \Bigl(C(p,D_p)+\!\sum_{q\in N_p}\! P_1\,[\,|D_p-D_q|=1\,]+\!\sum_{q\in N_p}\! P_2\,[\,|D_p-D_q|>1\,]\Bigr).\]
+$P_1$ est faible pour accepter les surfaces inclinées ; $P_2$ est forte pour éviter les sauts isolés.
+\item \textbf{SGBM + WLS}~\cite{fgs} : un filtre remplit les trous et suit les contours de la photo.
+\end{itemize}
+
+\section{De la profondeur à la 3D}
+Chaque pixel $(u,v)$ de profondeur $Z$ devient un point : $X=(u-c_x)Z/f$ et $Y=(v-c_y)Z/f$. On lui donne la couleur de la photo. Le nuage est enregistré au format PLY, lisible par MeshLab ou Blender.
+
+\section{Outils et origine du code}
+Le projet est écrit en Python avec NumPy, OpenCV, Matplotlib, Streamlit et Plotly. Les réglages de SGBM et l'export PLY s'inspirent de l'exemple officiel \fichier{stereo_match.py} d'OpenCV~\cite{opencv}. La méthode SAD, le stéréogramme, l'évaluation et l'application ont été écrits pour ce projet.
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\textwidth}{lX}\toprule Fichier & Rôle\\\midrule
+\fichier{vision3d/donnees.py} & images réelles, calibration et stéréogramme\\
+\fichier{vision3d/stereo.py} & les quatre méthodes et la mesure des erreurs\\
+\fichier{vision3d/geometrie.py} & profondeur, nuage de points, distance entre deux points\\
+\fichier{app.py} & application de démonstration\\
+\fichier{scripts/experiences.py} & toutes les figures et tous les chiffres de ce rapport\\
+\fichier{tests/} & 17 tests automatiques\\\bottomrule\end{tabularx}
+\caption{Organisation du projet.}\end{table}
+
+\chapter{Expériences et résultats}
+\section{Données et mesures}
+La scène \emph{Motorcycle} vient du jeu Middlebury 2014~\cite{middlebury}, dans la version réduite fournie par scikit-image ($741\times500$ pixels).
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{scene}
+\caption{Les deux images et la profondeur de référence, de \ZMin{} à \ZMax~m. En blanc : pas de référence.}\end{figure}
+Quatre mesures sont utilisées, sur les pixels qui ont une référence :
+\begin{itemize}
+\item \textbf{densité} : part des pixels pour lesquels la méthode donne une réponse ;
+\item \textbf{erreur moyenne} de disparité, en pixels, parmi les réponses ;
+\item \textbf{réponses fausses} : part des réponses avec une erreur de plus de 2 pixels ;
+\item \textbf{faux ou vides} : comme la précédente, mais un pixel sans réponse compte comme une erreur. C'est la mesure la plus juste pour comparer.
+\end{itemize}
+
+\section{Comparaison des quatre méthodes}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+Méthode & Fenêtre & Densité & Erreur moy. & Rép. fausses & Faux ou vides & Temps\\
+ & (px) & (\%) & (px) & (\%) & (\%) & (ms)\\\midrule
+\lignes{methodes}\bottomrule\end{tabular}
+\caption{Résultats sur la scène réelle (temps médian de 5 essais).}\label{tab:res}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{comparaison}
+\caption{En haut, la disparité trouvée (clair = proche, blanc = sans réponse). En bas, l'erreur.}\label{fig:comp}\end{figure}
+\begin{itemize}
+\item \textbf{Notre méthode} retrouve bien la forme de la moto, mais elle échoue sur le sol et la porte, trop lisses.
+\item \textbf{StereoBM} est environ \RapportBm{} fois plus rapide que notre version Python, et plus fiable.
+\item \textbf{SGBM} donne la plus faible erreur moyenne (\SgbmMae{} pixel), grâce à la contrainte entre voisins.
+\item \textbf{SGBM + WLS} répond presque partout et a le meilleur score global. En revanche, il invente des valeurs dans les zones cachées, par exemple entre la roue avant et le moteur : son erreur moyenne remonte à \WlsMae{} pixel.
+\end{itemize}
+
+\section{Effet de la taille de la fenêtre}
+\begin{figure}[H]\centering\includegraphics[width=.62\textwidth]{fenetre}
+\caption{Effet de la fenêtre. SGBM est limité à 9 pixels : au-delà, avec nos réglages, ses coûts dépassent les 16 bits utilisés par OpenCV et le résultat s'effondre.}\label{fig:fen}\end{figure}
+Une petite fenêtre contient trop peu d'information. Une grande fenêtre mélange l'objet et le fond, ce qui rend les bords flous. StereoBM a son meilleur réglage à 11 pixels ; SGBM dépend peu de ce choix. Pour notre méthode, nous gardons aussi 11 : le gain est faible au-delà, et la comparaison avec StereoBM reste directe.
+
+\section{Résistance au bruit}
+\begin{figure}[H]\centering\includegraphics[width=.62\textwidth]{bruit}
+\caption{Effet d'un bruit gaussien ajouté aux deux images (moyenne de 3 tirages).}\label{fig:bruit}\end{figure}
+Toutes les méthodes se dégradent. StereoBM est la plus fragile : elle rejette ou manque \BmBruit\,\% des pixels pour un bruit de 20, contre \SadBruit\,\% pour notre méthode. Le filtre WLS aide surtout quand le bruit reste modéré.
+
+\section{Précision en centimètres}
+\begin{figure}[H]\centering\includegraphics[width=.62\textwidth]{erreur_profondeur}
+\caption{Erreur de profondeur de SGBM selon la distance, comparée à la formule~\eqref{eq:err}.}\label{fig:errz}\end{figure}
+Avec SGBM, l'erreur médiane est de \ErrDispMed{} pixel, soit \ErrZMed~cm (\ErrZRel\,\% de la distance). Elle passe de \ErrZPres~cm pour les points proches à \ErrZLoin~cm pour les plus lointains. La courbe mesurée suit bien la formule théorique.
+
+\section{Reconstruction 3D}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{nuage}
+\caption{Nuage de \NbPoints{} points vu sous trois angles. Les zones blanches étaient cachées sur la photo.}\end{figure}
+
+\section{Mesurer un objet, et vérifier l'échelle}
+Avec la profondeur, on peut mesurer une distance réelle entre deux pixels. Entre les centres des deux roues, notre calcul donne \RouesEst~cm, et la référence \RouesVrai~cm : l'accord est à \RouesErr~cm près.
+\begin{figure}[H]\centering\includegraphics[width=.42\textwidth]{mesure}
+\caption{Distance mesurée entre les deux roues, dans l'échelle publiée.}\end{figure}
+Ce résultat nous a surpris. Les fiches techniques des Yamaha Maxim indiquent entre 1,37 et 1,45~m selon le modèle~\cite{maxim}, soit environ 1,5 fois plus. Nous avons donc vérifié la \textbf{forme} de la scène : le sol doit être perpendiculaire à la porte et au carton de droite. Avec la calibration publiée, on trouve \AnglePorte° et \AngleCarton°, proches de 90°. Sans le terme $\delta$, on trouverait \AnglePorteSans° et \AngleCartonSans°.
+
+La forme est donc correcte, et la formule aussi. L'écart concerne seulement l'\textbf{échelle}, qui dépend directement de la base $B$. Nous n'avons pas pu confirmer la cause ; une valeur publiée trop petite pour $B$ expliquerait cet écart. Nous gardons la valeur officielle, et les distances de ce rapport sont exprimées dans cette échelle. La comparaison des méthodes, faite en pixels, n'est pas touchée. La leçon est utile : \textbf{sans une bonne calibration, la forme peut être juste et les mètres faux}.
+
+\chapter{Application de démonstration}
+L'application s'ouvre dans le navigateur avec \fichier{LANCER_DEMO.bat}. Les réglages à gauche (méthode, fenêtre, bruit) mettent tout à jour. Elle contient six onglets.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.92\textwidth]{carte.png}}
+\caption{Carte de profondeur : la distance s'affiche au passage de la souris.}\end{figure}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.92\textwidth]{scene3d.png}}
+\caption{Scène 3D, que l'on tourne à la souris.}\end{figure}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.92\textwidth]{mot.png}}
+\caption{Le mot caché : on tape un mot, il devient invisible, puis la stéréo le révèle.}\end{figure}
+Les trois autres onglets expliquent le principe, mesurent la distance entre deux points et acceptent d'autres images déjà rectifiées.
+
+\chapter{Limites et conclusion}
+\section{Limites et perspectives}
+\begin{itemize}
+\item \textbf{Une seule scène réelle.} Les réglages ont été choisis et évalués sur la même image. Le classement des méthodes devrait être confirmé sur d'autres scènes.
+\item \textbf{Surfaces difficiles.} Les murs unis, les reflets et les vitres trompent la stéréo classique.
+\item \textbf{Zones cachées.} Un point vu par une seule caméra n'a pas de correspondant.
+\item \textbf{Images rectifiées.} Pour utiliser deux téléphones, il faudrait d'abord calibrer les caméras avec un damier.
+\end{itemize}
+\textbf{Et avec une seule image ?} Des réseaux de neurones comme MiDaS~\cite{midas} estiment une profondeur à partir d'une seule photo. Ils apprennent les indices du chapitre~2 sur de très nombreuses images. MiDaS donne cependant une profondeur \emph{relative} (plus près, plus loin), et non des mètres. Combiner les deux approches serait une bonne suite.
+
+\section{Conclusion}
+Deux photos et une formule simple, $Z=fB/d$, suffisent pour retrouver la troisième dimension. La vraie difficulté est de trouver quels pixels se correspondent.
+
+Notre méthode, écrite en quelques lignes, reconstruit déjà la forme générale. L'ajout d'une contrainte entre voisins (SGBM), puis d'un filtre, réduit les pixels faux ou vides de \SadTotal\,\% à \WlsTotal\,\%. Les mesures confirment aussi la théorie : l'erreur augmente avec le carré de la distance. Enfin, la vérification sur la moto rappelle qu'un résultat doit toujours être comparé au monde réel.
+
+\begin{thebibliography}{9}\small\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{julesz} B. Julesz, \enquote{Binocular depth perception of computer-generated patterns}, \emph{Bell System Technical Journal}, 39(5), 1960.
+\bibitem{middlebury} D. Scharstein et al., \enquote{High-resolution stereo datasets with subpixel-accurate ground truth}, \emph{GCPR}, 2014. \url{https://vision.middlebury.edu/stereo/data/scenes2014/}
+\bibitem{sgm} H. Hirschmüller, \enquote{Stereo processing by semiglobal matching and mutual information}, \emph{IEEE TPAMI}, 30(2), 2008.
+\bibitem{fgs} D. Min et al., \enquote{Fast global image smoothing based on weighted least squares}, \emph{IEEE TIP}, 23(12), 2014.
+\bibitem{opencv} OpenCV, exemple \fichier{samples/python/stereo_match.py}. \url{https://github.com/opencv/opencv}
+\bibitem{midas} R. Ranftl et al., \enquote{Towards robust monocular depth estimation}, \emph{IEEE TPAMI}, 44(3), 2022.
+\bibitem{maxim} Fiches Yamaha XS400 et XJ650 Maxim, CycleChaos. \url{https://www.cyclechaos.com/wiki/Yamaha_XS400_Maxim}, \url{https://cyclechaos.com/wiki/Yamaha_XJ650_Maxim}
+\end{thebibliography}
+\end{document}
