@@ -8,6 +8,7 @@ Expliquer la perception de la profondeur & Indices illustrés, expérience de Ju
 Programmer une méthode & Deux méthodes maison & \ref{ch:simple}, \ref{ch:avance}\\
 Comparer à des méthodes reconnues & Trois méthodes d'OpenCV, mêmes conditions & \ref{ch:resultats}\\
 Étudier la robustesse & Bruit, lumière, alignement, texture, base & \ref{ch:robustesse}, \ref{ch:synthese}\\
+Vérifier ailleurs & Une scène de synthèse et cinq autres scènes réelles & \ref{ch:synthese}\\
 Reconstruire et mesurer & Nuage de points, mesure, contrôle de l'échelle & \ref{ch:3d}\\
 Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\bottomrule
 \end{tabularx}
@@ -24,7 +25,7 @@ Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\b
 
 \section{Limites}
 \begin{itemize}
-\item \textbf{Une seule scène réelle.} Certains réglages ont été choisis et évalués sur la même image. La scène de synthèse réduit ce risque sans le supprimer, car elle est plus simple que la réalité.
+\item \textbf{Des scènes d'intérieur seulement.} Les réglages ont été choisis sur la moto, puis vérifiés sur cinq autres scènes réelles. Toutes viennent du même jeu de données et ont été prises en intérieur, avec un bon matériel.
 \item \textbf{Une image réduite.} La version utilisée est plus petite que l'originale. Une plus haute résolution donnerait une mesure plus fine et un calcul plus long.
 \item \textbf{Des images déjà rectifiées.} Le projet ne contient pas l'étape de calibration.
 \item \textbf{Des surfaces difficiles.} Vitres, miroirs et reflets ne respectent pas l'hypothèse de départ : un même point n'y a pas la même apparence dans les deux vues.
@@ -37,7 +38,7 @@ Rendre le projet visible & Application de six onglets & \ref{ch:application}\\\b
 \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
 Suite possible & \textbf{Ce qu'il faudrait faire} & \textbf{Intérêt}\\\midrule
 Deux téléphones & Les fixer sur un support, photographier un damier, rectifier & Utiliser nos propres photos\\
-D'autres scènes & Lancer les mêmes programmes sur d'autres images Middlebury & Confirmer le classement\\
+Des scènes extérieures & Lancer les mêmes programmes sur les images de KITTI~\cite{kitti} & Tester une vraie situation de conduite\\
 Un réseau de neurones & Comparer avec RAFT-Stereo sur la même scène & Mesurer le gain sur les zones lisses et cachées\\
 Une seule image & Combiner MiDaS, dense mais relatif, avec la stéréo, précise & Remplir les zones cachées\\
 Le temps réel & Réécrire les chemins en C++ ou sur carte graphique & Traiter une vidéo\\

@@ -1,7 +1,7 @@
 \chapter*{Conclusion générale}\addcontentsline{toc}{chapter}{Conclusion générale}\markboth{Conclusion générale}{}
 Ce projet partait d'une question simple : comment retrouver la distance des objets à partir de photos plates ? La réponse tient en une phrase. \textbf{Entre deux photos prises côte à côte, un objet proche se décale plus qu'un objet lointain, et ce décalage donne la distance.}
 
-La géométrie se résume à une formule, $Z=fB/d$. La vraie difficulté est de reconnaître le même point dans les deux images. Nous avons abordé ce problème progressivement. Une première méthode, qui compare de petits carrés, retrouve la forme générale mais rate \SadTotal\,\% des pixels. Une seconde, fondée sur le codage census et l'accord entre voisins, descend à \CheminsTotal\,\%. La meilleure combinaison d'OpenCV atteint \WlsTotal\,\%.
+La géométrie se résume à une formule, $Z=fB/d$. La vraie difficulté est de reconnaître le même point dans les deux images. Nous avons abordé ce problème progressivement. Une première méthode, qui compare de petits carrés, retrouve la forme générale mais rate \SadTotal\,\% des pixels. Une seconde, fondée sur le codage census et l'accord entre voisins, descend à \CheminsTotal\,\%. La meilleure combinaison d'OpenCV atteint \WlsTotal\,\%. Sur cinq autres scènes réelles, les erreurs sont plus nombreuses mais le classement moyen reste le même.
 
 Les mesures confirment la théorie : l'erreur augmente avec le carré de la distance. Elles montrent aussi où se trouvent les limites. Les zones lisses peuvent être corrigées par une bonne méthode. Les zones cachées, non : l'information n'y existe pas.
 

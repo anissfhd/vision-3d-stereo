@@ -16,18 +16,21 @@ Remplissage des trous & Le trou prend la disparité du fond & 1\\
 Scène de synthèse & Mêmes couleurs dans les deux vues & 1\\
 Conversion en mètres & Valeur calculée à la main, \texttt{NaN} conservé & 1\\
 Distance entre deux pixels & Valeur calculée à la main & 1\\
+Six scènes réelles & Tailles, disparités et distances cohérentes & 6\\
+Clavier du piano & Environ 122~cm, à 5~cm près & 1\\
 Scène réelle avec SGBM & Densité supérieure à 90\,\%, moins de 8\,\% de réponses fausses & 1\\
 Fenêtre SGBM trop grande & Refusée avec un message & 1\\
 Fichier PLY & En-tête et taille corrects & 1\\\midrule
 Application, quatre méthodes & Aucune erreur affichée & 4\\
 Réglages extrêmes et mot accentué & Aucune erreur affichée & 1\\
+Cinq autres scènes & Aucune erreur, une distance affichée & 5\\
 Images chargées & Aucune erreur affichée & 1\\\midrule
-\textbf{Total} & & \textbf{25}\\\bottomrule
+\textbf{Total} & & \textbf{37}\\\bottomrule
 \end{tabularx}
 \caption{Les tests automatiques.}\label{tab:tests}\end{table}
 Le test le plus utile est aussi le plus simple. On prend une image de bruit, on la décale de 10~pixels et on demande la disparité. La réponse doit être 10. Si une méthode se trompe de sens ou d'un pixel, ce test échoue immédiatement.
 
-Les 25~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
+Les 37~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
 
 \section{Problèmes rencontrés et solutions}
 \begin{table}[H]\centering\footnotesize

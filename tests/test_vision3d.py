@@ -55,3 +55,19 @@ def test_ply(tmp_path):
     G.ecrire_ply(tmp_path / "a.ply", np.ones((5, 3), np.float32), np.zeros((5, 3), np.uint8))
     b = (tmp_path / "a.ply").read_bytes()
     assert b"element vertex 5" in b and len(b.split(b"end_header\n")[1]) == 5 * 15
+
+
+@pytest.mark.parametrize("nom", list(D.SCENES))
+def test_scenes_completes(nom):
+    g, d, v, c = D.charger_scene(nom)
+    assert g.shape == d.shape and g.shape[:2] == v.shape
+    assert np.nanmax(v) < D.SCENES[nom][1]      # la recherche va assez loin
+    z = G.profondeur(v, c["f"], c["base"], c["decalage"])
+    assert 1 < np.nanmin(z) and np.nanmax(z) < 10
+
+
+def test_echelle_du_piano():
+    # 52 touches blanches de 23,5 mm : environ 122 cm.
+    _, _, v, c = D.charger_scene("piano")
+    z = G.profondeur(v, c["f"], c["base"], c["decalage"])
+    assert abs(G.distance(z, *D.SCENES["piano"][2:], f=c["f"], centre=c["centre"]) - 1.222) < 0.05

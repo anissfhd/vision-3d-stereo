@@ -61,7 +61,7 @@ Une photo est plate : elle ne contient pas la distance des objets. Ce projet mon
 
 Nous avons programmé deux méthodes de mise en correspondance. La première compare de petits blocs de pixels. La seconde utilise un codage binaire du voisinage, appelé census, et fait participer les pixels voisins le long de huit directions. Nous les avons comparées à trois méthodes de la bibliothèque OpenCV, sur une scène réelle du jeu Middlebury dont les distances sont connues.
 
-Le taux de pixels faux ou sans réponse est de \SadTotal\,\% pour la première méthode, de \CheminsTotal\,\% pour la seconde et de \WlsTotal\,\% pour la meilleure méthode d'OpenCV. Nous avons aussi étudié l'effet du bruit, de la lumière, de l'alignement, de la texture et de l'écart entre les caméras, avec une scène de synthèse programmée pour ce travail.
+Le taux de pixels faux ou sans réponse est de \SadTotal\,\% pour la première méthode, de \CheminsTotal\,\% pour la seconde et de \WlsTotal\,\% pour la meilleure méthode d'OpenCV. Nous avons aussi étudié l'effet du bruit, de la lumière, de l'alignement, de la texture et de l'écart entre les caméras, avec une scène de synthèse programmée pour ce travail. Les conclusions ont été vérifiées sur cinq autres scènes réelles.
 
 Le résultat est une scène 3D de \NbPoints{} points que l'on peut tourner et mesurer dans une application interactive.
 
@@ -73,7 +73,7 @@ A photograph is flat: it does not contain the distance of objects. This project 
 
 We implemented two matching methods. The first one compares small blocks of pixels. The second one uses the census transform and lets neighbouring pixels take part in the decision along eight directions. We compared them with three methods from the OpenCV library on a real Middlebury scene with known distances.
 
-The share of wrong or missing pixels is 30.6\,\% for the first method, 10.9\,\% for the second one and 8.9\,\% for the best OpenCV method. We also studied the effect of noise, lighting, alignment, texture and camera spacing, using a synthetic scene written for this work.
+The share of wrong or missing pixels is 30.6\,\% for the first method, 10.9\,\% for the second one and 8.9\,\% for the best OpenCV method. We also studied the effect of noise, lighting, alignment, texture and camera spacing, using a synthetic scene written for this work. The conclusions were checked on five other real scenes.
 
 The result is a 3D scene of 370,027 points that can be rotated and measured in an interactive application.
 

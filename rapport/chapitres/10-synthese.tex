@@ -1,4 +1,4 @@
-\chapter{Une scène de synthèse pour tout contrôler}\label{ch:synthese}
+\chapter{D'autres scènes pour tout contrôler}\label{ch:synthese}
 \section{Pourquoi une seconde scène ?}
 Tous les résultats précédents viennent d'une seule scène réelle. De plus, on ne peut pas y changer l'écart entre les caméras ni la texture des murs. Nous avons donc programmé une scène virtuelle. Elle offre trois avantages :
 \begin{itemize}
@@ -56,5 +56,22 @@ Sur des surfaces unies, SGBM échoue sur \ContrasteZero\,\% des pixels visibles.
 
 \textbf{Un peu de texture suffit donc}, à condition d'utiliser une méthode qui relie les voisins. Cela explique aussi pourquoi certains capteurs projettent des points infrarouges : ils ajoutent leur propre texture sur les murs unis.
 
+\section{Cinq autres scènes réelles}\label{sec:scenes}
+Une scène de synthèse reste plus simple que la réalité. Nous avons donc ajouté cinq scènes de Middlebury, tirées de la page d'évaluation du jeu de données\footnote{\url{https://vision.middlebury.edu/stereo/submit3/}, version au quart de la taille.}. Les réglages choisis sur la moto sont \textbf{gardés tels quels}. Seul le décalage maximal cherché passe à 80 pixels pour les trois scènes qui en ont besoin.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_scenes}
+\caption{En haut, la photo de gauche. Au milieu, la disparité de référence. En bas, notre calcul avec SGBM et WLS.}\label{fig:scenes}\end{figure}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrr}\toprule
+Scène & Zones lisses & SAD & StereoBM & SGBM & SGBM + WLS & Census + ch.\\\midrule
+\lignes{etu_scenes}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) sur six scènes réelles.}\label{tab:scenes}\end{table}
+\begin{itemize}
+\item \textbf{Le classement moyen ne change pas} : WLS, puis notre seconde méthode, puis SGBM. Il n'était donc pas propre à la moto.
+\item \textbf{Les erreurs sont plus nombreuses.} WLS passe de \WlsTotal\,\% sur la moto à \WlsMoy\,\% en moyenne. La moto était une scène plutôt favorable.
+\item \textbf{Sur le piano, notre seconde méthode arrive en tête.} Aucune méthode ne gagne partout.
+\item \textbf{SAD échoue sur la chaise.} La photo de gauche y est 6\,\% plus claire que celle de droite. En corrigeant cette différence, SAD passe de 67 à 37\,\% d'échecs. C'est l'effet étudié à la section~\ref{sec:lumiere}, rencontré ici dans de vraies photos.
+\end{itemize}
+
 \section{Bilan du chapitre}
-La scène de synthèse confirme les conclusions de la scène réelle avec des réglages inchangés. Elle permet aussi de séparer les causes d'erreur. La texture et la base jouent un rôle majeur, quelle que soit la méthode.
+La scène de synthèse et les cinq autres scènes réelles confirment nos conclusions avec des réglages inchangés. La synthèse permet aussi de séparer les causes d'erreur. La texture et la base jouent un rôle majeur, quelle que soit la méthode.

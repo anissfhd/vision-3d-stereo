@@ -9,7 +9,7 @@ Réalisé par **Fahdi Aniss**, encadré par **Dr Ayoub Esswidi**, EMSI, année u
 
 | 📄 Rapport | 🎓 Présentation expliquée | 📊 Présentation courte |
 |:---:|:---:|:---:|
-| [Lire le PDF](rapport/rapport.pdf) (79 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (25 diapositives) | [Lire le PDF](presentation/presentation.pdf) (15 diapositives) |
+| [Lire le PDF](rapport/rapport.pdf) (80 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (25 diapositives) | [Lire le PDF](presentation/presentation.pdf) (15 diapositives) |
 
 ## Le projet en bref
 
@@ -48,6 +48,19 @@ Quatre méthodes sont comparées aux vraies distances de la scène. La première
 Avec ces distances, 370 027 points sont placés dans l'espace. On peut alors tourner autour de la moto :
 
 ![La scène reconstruite en 3D](sorties/nuage.png)
+
+## Six scènes à essayer
+
+| Scène | SAD, codée pour ce projet | Census + chemins, codée pour ce projet | SGBM + filtre WLS |
+|---|---:|---:|---:|
+| Moto | 30,6 % | 10,9 % | 8,9 % |
+| Chaise de jardin | 67,3 % | 14,2 % | 12,9 % |
+| Piano | 39,0 % | 22,9 % | 25,6 % |
+| Table et chaises | 35,2 % | 20,4 % | 16,0 % |
+| Poubelle | 38,8 % | 16,1 % | 6,3 % |
+| Tuyaux | 41,8 % | 24,7 % | 22,2 % |
+
+*Points faux ou sans réponse, avec les mêmes réglages partout.*
 
 ## L'application
 
@@ -88,7 +101,7 @@ Le rapport décrit aussi une méthode plus évoluée, codée pour ce projet (« 
 ## Les limites
 
 - Les surfaces lisses et les reflets trompent le programme.
-- Une seule scène réelle a été testée, complétée par une scène de synthèse.
+- Le résultat change selon la scène : de 6 % à 26 % de points faux avec la meilleure méthode.
 - Les deux photos doivent être bien alignées.
 
 ## Contenu du dépôt
@@ -100,8 +113,8 @@ Le rapport décrit aussi une méthode plus évoluée, codée pour ce projet (« 
 | `rapport/`, `presentation/` | PDF et sources LaTeX |
 | `scripts/` | recalcul des figures et des chiffres |
 | `sorties/` | images des résultats et scène 3D (`moto.ply`, à ouvrir avec MeshLab ou Blender) |
-| `data/` | les deux photos et les vraies distances |
-| `tests/` | 25 tests automatiques |
+| `data/` | six scènes : les deux photos et les vraies distances |
+| `tests/` | 37 tests automatiques |
 
 <details>
 <summary>Refaire les résultats</summary>
@@ -122,6 +135,7 @@ Les temps de calcul changent un peu à chaque exécution.
 
 ## Sources
 
+- Cinq autres scènes (*Adirondack*, *Piano*, *PlaytableP*, *Recycle*, *Pipes*) : [Middlebury Stereo Evaluation v3](https://vision.middlebury.edu/stereo/submit3/), version au quart de la taille.
 - Images et vraies distances : [Middlebury Stereo 2014](https://vision.middlebury.edu/stereo/data/scenes2014/), scène *Motorcycle* (Scharstein et al., GCPR 2014), via scikit-image.
 - StereoBM, SGBM et filtre WLS : [OpenCV](https://opencv.org/). Réglages de SGBM et export PLY inspirés de l'exemple `stereo_match.py`.
 - Le mot caché reprend l'expérience de Béla Julesz (1960).

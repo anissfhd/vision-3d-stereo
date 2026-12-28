@@ -395,9 +395,38 @@ def geometrie():
     return n
 
 
+def scenes():
+    """Mêmes méthodes, mêmes réglages, sur toutes les scènes réelles de l'application."""
+    l, res = [], {}
+    fig, ax = plt.subplots(3, 5, figsize=(13, 5.6), layout="constrained")
+    ax = ax.T
+    for nom, (titre, nb, a, b) in D.SCENES.items():
+        i, j, ref, cal = D.charger_scene(nom)
+        q = {m: S.calculer(i, j, m, nb) for m in S.METHODES} | {"chemins": E.disparite_chemins(i, j, nb)}
+        res[nom] = {m: total(r, ref) for m, r in q.items()}
+        gr = S.gris(i).astype(np.float32)
+        ecart = np.sqrt(np.maximum(S.moyenne_fenetre(gr**2, 11) - S.moyenne_fenetre(gr, 11) ** 2, 0))
+        l.append([titre, fr(100 * (ecart < 5).mean(), 0), *map(fr, res[nom].values())])
+        if nom != "moto":
+            x = ax[len(l) - 2]
+            image(x[0], i, titre)
+            image(x[1], ref, cmap=MAG, vmin=5, vmax=70)
+            image(x[2], q["wls"], cmap=MAG, vmin=5, vmax=70)
+        if nom == "piano":
+            zs = [G.profondeur(r, cal["f"], cal["base"], cal["decalage"]) for r in (q["wls"], ref)]
+            clavier = [100 * G.distance(z, a, b, f=cal["f"], centre=cal["centre"]) for z in zs]
+    fig_("scenes", fig)
+    moy = {m: np.mean([r[m] for r in res.values()]) for m in res["moto"]}
+    l.append(["\\midrule Moyenne", "", *map(fr, moy.values())])
+    table("scenes", l)
+    print(res, moy, clavier)
+    return {"ClavierEst": fr(clavier[0]), "ClavierVrai": fr(clavier[1]), "SadMoy": fr(moy["sad"]), "BmMoy": fr(moy["bm"]),
+            "SgbmMoy": fr(moy["sgbm"]), "WlsMoy": fr(moy["wls"]), "CheminsMoy": fr(moy["chemins"])}
+
+
 if __name__ == "__main__":
     # Sans argument : tout. Avec des noms de parties : seulement celles-ci.
-    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie)}
+    parties = {f.__name__: f for f in (temps, regions, couts, ablation, reglages, synthese, geometrie, scenes)}
     choix = sys.argv[1:] or list(parties)
     memoire = RACINE / "sorties/etudes.json"
     nombres = json.loads(memoire.read_text(encoding="utf8")) if memoire.exists() else {}

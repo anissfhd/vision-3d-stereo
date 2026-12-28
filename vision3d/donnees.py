@@ -1,4 +1,5 @@
-"""Images stéréo : scène réelle Middlebury et stéréogramme de Julesz."""
+"""Images stéréo : scènes réelles Middlebury et stéréogramme de Julesz."""
+import json
 from pathlib import Path
 
 import cv2
@@ -11,6 +12,26 @@ FOCALE = 994.978      # pixels
 BASE = 0.193001       # mètres
 DECALAGE = 31.086     # écart entre les deux points principaux, pixels
 CENTRE = (311.193, 254.877)
+
+
+# Scènes de l'application : nom affiché, décalage maximal cherché, points A et B à mesurer.
+SCENES = {
+    "moto": ("Moto", 64, (200, 320), (590, 373)),
+    "chaise": ("Chaise de jardin", 80, (235, 150), (365, 262)),
+    "piano": ("Piano", 64, (111, 257), (417, 172)),
+    "table": ("Table et chaises", 80, (205, 165), (345, 242)),
+    "poubelle": ("Poubelle", 64, (150, 130), (385, 148)),
+    "tuyaux": ("Tuyaux", 80, (60, 60), (60, 420)),
+}
+
+
+def charger_scene(nom):
+    """Retourne (gauche, droite, disparité vraie, calibration) d'une scène de SCENES."""
+    if nom == "moto":
+        return *charger_moto(), dict(f=FOCALE, base=BASE, decalage=DECALAGE, centre=CENTRE)
+    dossier = DOSSIER / "scenes" / nom
+    g, d = (cv2.cvtColor(cv2.imread(str(dossier / n)), cv2.COLOR_BGR2RGB) for n in ("gauche.png", "droite.png"))
+    return g, d, np.load(dossier / "verite.npz")["disparite"], json.loads((dossier / "calibration.json").read_text(encoding="utf8"))
 
 
 def charger_moto():

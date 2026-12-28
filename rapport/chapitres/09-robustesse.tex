@@ -23,7 +23,7 @@ Une photo prise dans une pièce sombre contient du grain. Nous l'imitons en ajou
 \caption{Effet d'un bruit ajouté aux deux images (moyenne de 3 tirages).}\label{fig:bruit}\end{figure}
 Toutes les méthodes se dégradent. Pour un bruit de 20~niveaux de gris, StereoBM rate \BmBruit\,\% des pixels, contre \SadBruit\,\% pour SAD et \SgbmBruit\,\% pour SGBM. StereoBM est fragile parce qu'elle rejette les pixels douteux. WLS reste la meilleure (\WlsBruit\,\%), mais son avantage diminue : remplir des trous ne sert à rien si les voisins sont faux.
 
-\section{Un changement de lumière}
+\section{Un changement de lumière}\label{sec:lumiere}
 Deux caméras n'ont jamais exactement la même exposition. Nous multiplions la luminosité de l'image droite par un facteur compris entre 0,6 et 1,4, et nous comparons quatre fonctions de coût, avec la même fenêtre de 11.
 \begin{figure}[H]\centering\includegraphics[width=.72\textwidth]{etu_lumiere}
 \caption{Effet d'une différence de luminosité entre les deux caméras.}\label{fig:lumiere}\end{figure}

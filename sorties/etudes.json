@@ -63,5 +63,14 @@
   "DMin": "7{,}2",
   "DMax": "59{,}9",
   "PartConnue": "92{,}7"
+ },
+ "scenes": {
+  "ClavierEst": "118{,}5",
+  "ClavierVrai": "119{,}1",
+  "SadMoy": "42{,}1",
+  "BmMoy": "32{,}0",
+  "SgbmMoy": "18{,}9",
+  "WlsMoy": "15{,}3",
+  "CheminsMoy": "18{,}2"
  }
 }

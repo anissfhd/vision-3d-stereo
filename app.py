@@ -1,11 +1,9 @@
 """Démonstration interactive : voir la profondeur avec deux images."""
-import json
-from pathlib import Path
-
 import cv2
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+from PIL import Image
 
 from vision3d import donnees as D, geometrie as G, stereo as S
 
@@ -22,8 +20,8 @@ def fr(x, n=1):
 
 
 @st.cache_data
-def scene():
-    return D.charger_moto()
+def scene(nom):
+    return D.charger_scene(nom)
 
 
 @st.cache_data(show_spinner="Calcul de la profondeur…")
@@ -50,9 +48,14 @@ def vue_3d(pts, coul, hauteur=520):
     if len(pts) > 70000:
         k = np.random.default_rng(0).choice(len(pts), 70000, replace=False)
         pts, coul = pts[k], coul[k]
+    # 256 couleurs numérotées : bien plus rapide à dessiner que 70 000 couleurs en texte.
+    q = Image.fromarray(coul[None]).quantize(256)
+    indices = np.asarray(q)[0].astype(np.int16)
+    rvb = (q.getpalette() + [0] * 768)[:768]
+    palette = [[i / 255, "rgb(%d,%d,%d)" % tuple(rvb[3 * i : 3 * i + 3])] for i in range(256)]
     f = go.Figure(go.Scatter3d(
         x=pts[:, 0], y=pts[:, 2], z=-pts[:, 1], mode="markers",
-        marker=dict(size=2.2, color=[f"rgb({r},{v},{b})" for r, v, b in coul]),
+        marker=dict(size=2.2, color=indices, cmin=0, cmax=255, colorscale=palette),
         hovertemplate="à %{y:.2f} m<extra></extra>"))
     f.update_layout(height=hauteur, margin=dict(l=0, r=0, t=0, b=0), scene=dict(
         xaxis_title="X (m)", yaxis_title="Profondeur (m)", zaxis_title="Hauteur (m)", aspectmode="data",
@@ -60,19 +63,24 @@ def vue_3d(pts, coul, hauteur=520):
     return f
 
 
-g0, d0, verite = scene()
 with st.sidebar:
     st.header("Réglages")
-    methode = st.selectbox("Méthode", list(S.METHODES), index=3, format_func=S.METHODES.get)
+    nom = st.selectbox("Scène", list(D.SCENES), format_func=lambda n: D.SCENES[n][0], key="scene")
+    methode = st.selectbox("Méthode", list(S.METHODES), index=3, format_func=S.METHODES.get, key="methode")
     w = st.slider("Taille de la fenêtre", 5 if methode == "bm" else 3, S.FENETRE_MAX[methode], S.FENETRE[methode], 2,
                   key=f"w_{methode}", help="Petite : précise mais instable. Grande : stable mais floue.")
-    nb = st.select_slider("Décalage maximal cherché", [16, 32, 48, 64, 80, 96], 64)
+    nb = st.select_slider("Décalage maximal cherché", [16, 32, 48, 64, 80, 96], D.SCENES[nom][1], key=f"nb_{nom}")
     bruit = st.slider("Bruit ajouté aux images", 0, 40, 0, 5)
     st.caption("Sujet 30 – Introduction to Depth Estimation and 3D Vision")
 
 st.title("Voir la profondeur avec deux images")
+g0, d0, verite, calib = scene(nom)
 g, d, disp, ms = calcul(g0, d0, methode, nb, w, bruit)
-z, zv = G.profondeur(disp), G.profondeur(verite)
+metres = dict(f=calib["f"], base=calib["base"], decalage=calib["decalage"])
+camera = dict(f=calib["f"], centre=calib["centre"])
+z, zv = G.profondeur(disp, **metres), G.profondeur(verite, **metres)
+bornes = tuple(np.nanpercentile(zv, [1, 99]))
+loin = float(np.ceil(np.nanmax(zv) * 13) / 10)
 t1, t2, t3, t4, t5, t6 = st.tabs(["1. Le principe", "2. Carte de profondeur", "3. Scène 3D", "4. Mesurer", "5. Le mot caché", "6. Vos images"])
 
 @st.fragment
@@ -121,10 +129,10 @@ with t2:
         st.markdown("**Image droite**")
         st.image(d, width="stretch")
     with b:
-        st.plotly_chart(carte(z, "Profondeur calculée (survolez l'image)", "m", inverse=True, bornes=(2, 5.2)), width="stretch", config=GRAPHE)
+        st.plotly_chart(carte(z, "Profondeur calculée (survolez l'image)", "m", inverse=True, bornes=bornes), width="stretch", config=GRAPHE)
         choix = st.radio("Comparer avec", ["Vérité terrain", "Carte des erreurs"], horizontal=True)
         if choix == "Vérité terrain":
-            st.plotly_chart(carte(zv, "Profondeur réelle (Middlebury)", "m", inverse=True, bornes=(2, 5.2)), width="stretch", config=GRAPHE)
+            st.plotly_chart(carte(zv, "Profondeur réelle (Middlebury)", "m", inverse=True, bornes=bornes), width="stretch", config=GRAPHE)
         else:
             st.plotly_chart(carte(np.abs(disp - verite), "Erreur sur le décalage", "px", "Reds", bornes=(0, 8)), width="stretch", config=GRAPHE)
 
@@ -133,8 +141,8 @@ with t2:
 def onglet_3d():
     a, b = st.columns(2)
     source = a.radio("Points", ["Profondeur calculée", "Vérité terrain"], horizontal=True)
-    zmax = b.slider("Masquer ce qui est plus loin que (m)", 2.2, 6.5, 6.5, .1)
-    pts, coul = G.nuage(z if source == "Profondeur calculée" else zv, g, z_max=zmax)
+    zmax = b.slider("Masquer ce qui est plus loin que (m)", float(np.ceil(np.nanmin(zv) * 10) / 10), loin, loin, .1, key=f"zmax_{nom}")
+    pts, coul = G.nuage(z if source == "Profondeur calculée" else zv, g, z_max=zmax, **camera)
     st.caption(f"{len(pts):,} points, 70 000 affichés au maximum. Glissez pour tourner, molette pour zoomer.".replace(",", " ", 1))
     st.plotly_chart(vue_3d(pts, coul), width="stretch", config=GRAPHE)
 
@@ -145,16 +153,16 @@ with t3:
 
 @st.fragment
 def onglet_mesure():
-    r = json.loads((D.DOSSIER / "roues.json").read_text())
+    A, B = D.SCENES[nom][2:]
     a, b = st.columns([1, 2])
     h, l = z.shape
     with a:
         st.subheader("Distance entre deux points")
-        xa = st.slider("Point A : horizontal", 0, l - 1, r["arriere"][0])
-        ya = st.slider("Point A : vertical", 0, h - 1, r["arriere"][1])
-        xb = st.slider("Point B : horizontal", 0, l - 1, r["avant"][0])
-        yb = st.slider("Point B : vertical", 0, h - 1, r["avant"][1])
-        est, vrai = G.distance(z, (xa, ya), (xb, yb)), G.distance(zv, (xa, ya), (xb, yb))
+        xa = st.slider("Point A : horizontal", 0, l - 1, A[0], key=f"xa_{nom}")
+        ya = st.slider("Point A : vertical", 0, h - 1, A[1], key=f"ya_{nom}")
+        xb = st.slider("Point B : horizontal", 0, l - 1, B[0], key=f"xb_{nom}")
+        yb = st.slider("Point B : vertical", 0, h - 1, B[1], key=f"yb_{nom}")
+        est, vrai = G.distance(z, (xa, ya), (xb, yb), **camera), G.distance(zv, (xa, ya), (xb, yb), **camera)
         st.metric("Distance calculée", f"{fr(100 * est)} cm" if est else "pas de réponse ici")
         st.metric("Distance de référence (Middlebury)", f"{fr(100 * vrai)} cm" if vrai else "inconnue ici")
     with b:
@@ -166,8 +174,11 @@ def onglet_mesure():
             for coul, e in (((0, 0, 0), 6), ((255, 255, 255), 2)):
                 cv2.putText(img, n, (p[0] + 10, p[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, .8, coul, e, cv2.LINE_AA)
         st.image(img, width="stretch")
-        st.caption("L'échelle vient de la calibration publiée. Une Yamaha Maxim fait en réalité 1,37 à 1,45 m entre les roues : "
-                   "la forme est juste, mais l'échelle publiée semble trop petite (voir le rapport).")
+        if nom == "piano":
+            st.caption("Repère : le clavier d'un piano de 88 touches mesure environ 122 cm.")
+        if nom == "moto":
+            st.caption("L'échelle vient de la calibration publiée. Une Yamaha Maxim fait en réalité 1,37 à 1,45 m entre les roues : "
+                       "la forme est juste, mais l'échelle publiée semble trop petite (voir le rapport).")
 
 
 with t4:
