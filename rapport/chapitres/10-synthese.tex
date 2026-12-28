@@ -1,0 +1,60 @@
+\chapter{Une scène de synthèse pour tout contrôler}\label{ch:synthese}
+\section{Pourquoi une seconde scène ?}
+Tous les résultats précédents viennent d'une seule scène réelle. De plus, on ne peut pas y changer l'écart entre les caméras ni la texture des murs. Nous avons donc programmé une scène virtuelle. Elle offre trois avantages :
+\begin{itemize}
+\item la profondeur est \textbf{exacte}, car elle est calculée et non mesurée ;
+\item chaque paramètre peut être changé séparément ;
+\item elle permet de vérifier que nos méthodes fonctionnent ailleurs que sur la moto, avec \textbf{les mêmes réglages}.
+\end{itemize}
+
+\section{Construction de la scène}
+Le programme utilise le \textbf{lancer de rayons}. Pour chaque pixel, il suit le rayon qui part du centre optique et cherche le premier objet rencontré.
+\begin{itemize}
+\item Pour un plan passant par $c$ et de normale $n$, la distance le long du rayon $r$ est $t=\dfrac{(c-o)\cdot n}{r\cdot n}$.
+\item Pour une sphère de centre $c$ et de rayon $R$, on résout l'équation du second degré $\lVert o+t\,r-c\rVert^2=R^2$ et on garde la plus petite solution positive.
+\end{itemize}
+La scène contient un mur à 6~m, un sol, un panneau incliné et deux sphères. La texture est un bruit calculé à partir de la \textbf{position 3D} du point. Ainsi, un même point réel a la même texture dans les deux vues, comme dans la réalité.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_synthese}
+\caption{Scène de synthèse : deux vues écartées de 20 cm, profondeur exacte et zones cachées.}\label{fig:synthese}\end{figure}
+Un test automatique vérifie la cohérence : un pixel visible doit avoir presque la même couleur dans les deux images, une fois déplacé de la disparité exacte.
+
+\section{Les méthodes sur cette scène}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrr}\toprule
+Méthode & Densité (\%) & Erreur moy. (px) & Faux ou vides (\%) & Idem, pixels visibles (\%)\\\midrule
+\lignes{etu_synthese}\bottomrule
+\end{tabular}
+\caption{Résultats sur la scène de synthèse, sans aucun nouveau réglage.}\label{tab:synthese}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_synthese_res}
+\caption{Disparités et erreurs des cinq méthodes sur la scène de synthèse.}\label{fig:synthese-res}\end{figure}
+L'ordre général est proche de celui de la scène réelle : WLS est en tête, suivi de notre seconde méthode, puis de SGBM. Une différence apparaît : SAD dépasse ici StereoBM. La scène est très texturée, donc la prudence de StereoBM la pénalise.
+
+La dernière colonne ne compte que les pixels visibles dans les deux images. Les erreurs deviennent très faibles : 0,9\,\% pour SGBM et 0,6\,\% pour notre seconde méthode. \textbf{Dans une scène bien texturée, presque toutes les erreurs viennent donc des zones cachées.}
+
+\section{Quel écart entre les caméras ?}\label{sec:base}
+Nous faisons varier la base de 5 à 60~cm, avec SGBM.
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{rrrrrrr}\toprule
+Base & Disparités & Décalages & Densité & Zones cachées & Erreur médiane & Faux ou vides\\
+(cm) & (px) & testés & (\%) & (\%) & 3 à 5 m (cm) & (\%)\\\midrule
+\lignes{etu_base}\bottomrule
+\end{tabular}
+\caption{Effet de l'écart entre les caméras.}\label{tab:base}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=.92\textwidth]{etu_base}
+\caption{Une grande base donne une mesure plus précise, mais cache plus de points.}\label{fig:base}\end{figure}
+Le compromis annoncé au chapitre~\ref{ch:geometrie} est bien visible. En passant de 5 à 60~cm, l'erreur médiane tombe de \BaseErrPetite{} à \BaseErrGrande~cm. Dans le même temps, la part de pixels sans correspondant passe de \BaseCachePetite{} à \BaseCacheGrande\,\%.
+
+Pour cette scène, une base de 10 à 20~cm est un bon choix : l'erreur reste de l'ordre de 1 à 3~cm et plus de 90\,\% des points restent visibles. C'est aussi l'ordre de grandeur utilisé pour la moto, avec 19~cm. Pour observer une route à 50~m, il faudrait une base plus grande.
+
+\section{Quelle texture faut-il ?}
+Nous réduisons progressivement le contraste de la texture, jusqu'à obtenir des surfaces unies. Un léger bruit de caméra est ajouté, avec un écart-type de 2~niveaux de gris.
+\begin{figure}[H]\centering\includegraphics[width=.95\textwidth]{etu_contraste_images}
+\caption{La même scène avec trois niveaux de contraste.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.76\textwidth]{etu_contraste}
+\caption{Erreurs selon le contraste de la texture, sur les pixels visibles.}\label{fig:contraste}\end{figure}
+Sur des surfaces unies, SGBM échoue sur \ContrasteZero\,\% des pixels visibles. Il n'y a rien à reconnaître, et les pénalités ne peuvent propager que des erreurs. Avec seulement 10\,\% de contraste, le taux descend à \ContrasteDix\,\% pour SGBM, contre \ContrasteDixSad\,\% pour SAD. Avec la texture complète, il n'est plus que de \ContrasteCent\,\%.
+
+\textbf{Un peu de texture suffit donc}, à condition d'utiliser une méthode qui relie les voisins. Cela explique aussi pourquoi certains capteurs projettent des points infrarouges : ils ajoutent leur propre texture sur les murs unis.
+
+\section{Bilan du chapitre}
+La scène de synthèse confirme les conclusions de la scène réelle avec des réglages inchangés. Elle permet aussi de séparer les causes d'erreur. La texture et la base jouent un rôle majeur, quelle que soit la méthode.

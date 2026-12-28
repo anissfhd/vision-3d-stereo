@@ -1,0 +1,133 @@
+\chapter{De l'image à la géométrie}\label{ch:geometrie}
+\section{Ce qu'est une image pour un ordinateur}
+Une image numérique est un tableau de nombres. Chaque case est un \textbf{pixel}. Dans une image en niveaux de gris, un pixel vaut entre 0 (noir) et 255 (blanc). Dans une image en couleur, il contient trois valeurs : rouge, vert et bleu.
+
+Nos images mesurent $741\times500$ pixels, soit 370\,500 pixels. La colonne est notée $x$ et augmente vers la droite. La ligne est notée $y$ et augmente vers le bas. Le pixel $(0,0)$ est en haut à gauche.
+
+Pour comparer deux images, on passe souvent en gris avec une moyenne pondérée. Le vert compte davantage, car l'œil y est plus sensible :
+\begin{equation}
+I = 0{,}299\,R + 0{,}587\,V + 0{,}114\,B .
+\end{equation}
+
+\section{Le modèle de la caméra}
+Les notions de ce chapitre sont détaillées dans les ouvrages de Hartley et Zisserman~\cite{hartley} et de Szeliski~\cite{szeliski}. Le modèle le plus simple est le \textbf{sténopé} : une boîte percée d'un petit trou. Chaque point de la scène envoie un rayon qui traverse le trou et touche le capteur. En pratique, on dessine l'image devant le centre optique, ce qui évite de la représenter à l'envers.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\fill[nuit](0,0)circle(3pt)node[below left]{Centre optique};
+\draw[->,gris](0,0)--(10,0)node[right]{$Z$};\draw[->,gris](0,0)--(0,3.4)node[left]{$X$};
+\draw[thick](2.5,-.6)--(2.5,2.3)node[above]{Plan image};
+\draw[bleu,thick](0,0)--(8.5,2.89);
+\fill[orange](8.5,2.89)circle(3pt)node[above]{$P(X,Z)$};
+\fill[bleu](2.5,.85)circle(2.4pt)node[above left]{$x$};
+\draw[dashed,gris](8.5,2.89)--(8.5,0);
+\draw[<->](8.75,0)--node[right]{$X$}(8.75,2.89);
+\draw[<->](0,-.95)--node[below]{focale $f$}(2.5,-.95);
+\draw[<->](0,-1.75)--node[below]{profondeur $Z$}(8.5,-1.75);
+\end{tikzpicture}
+\caption{Modèle du sténopé vu de dessus. Les deux triangles sont semblables.}\label{fig:stenope}\end{figure}
+Les triangles semblables de la figure~\ref{fig:stenope} donnent $x/f = X/Z$. En ajoutant la position $(c_x,c_y)$ du centre de l'image, on obtient :
+\begin{equation}
+x = f\,\frac{X}{Z} + c_x, \qquad y = f\,\frac{Y}{Z} + c_y .\label{eq:projection}
+\end{equation}
+Les valeurs $f$, $c_x$ et $c_y$ sont les \textbf{paramètres intrinsèques}. On les range souvent dans une matrice :
+\begin{equation}
+K=\begin{pmatrix} f & 0 & c_x\\ 0 & f & c_y\\ 0 & 0 & 1\end{pmatrix}.
+\end{equation}
+Dans notre scène, $f=994{,}978$~pixels. Pour une image large de 741~pixels, cela correspond à un champ de vision horizontal d'environ $41^\circ$.
+
+\textbf{Remarque.} La focale est ici en pixels, et non en millimètres. C'est la focale physique divisée par la taille d'un pixel du capteur. C'est cette valeur qui est utile dans les calculs.
+
+\subsection{Les défauts des objectifs}
+Un vrai objectif courbe légèrement les lignes droites, surtout au bord de l'image. Cette \textbf{distorsion} doit être corrigée avant tout calcul stéréo. On la mesure en photographiant un damier sous plusieurs angles : comme on connaît la forme exacte du damier, on en déduit $f$, $c_x$, $c_y$ et la distorsion. La méthode de Zhang~\cite{zhang} est la plus utilisée. Les images de Middlebury sont déjà corrigées.
+
+\section{Deux caméras : la disparité}
+Plaçons deux caméras identiques côte à côte, séparées d'une distance $B$ appelée \textbf{base}. Un point $P$ se projette en $x_G$ dans l'image gauche et en $x_D$ dans l'image droite.
+\begin{figure}[H]\centering\schemaStereo
+\caption{Géométrie de deux caméras parallèles, vue de dessus.}\label{fig:geo}\end{figure}
+Plaçons l'origine sur la caméra gauche. Pour la caméra droite, le point semble déplacé de $B$ vers la gauche. L'équation~\eqref{eq:projection} donne :
+\begin{equation}
+x_G = f\,\frac{X}{Z}+c_x, \qquad x_D = f\,\frac{X-B}{Z}+c_x .
+\end{equation}
+En soustrayant, $X$ et $c_x$ disparaissent. Il reste la \textbf{disparité} $d$ :
+\begin{equation}
+d = x_G - x_D = \frac{f\,B}{Z}.
+\end{equation}
+On obtient la formule centrale de tout le projet :
+\begin{equation}
+\boxed{\;Z=\frac{f\,B}{d}\;}\label{eq:z}
+\end{equation}
+Elle se lit simplement. La profondeur est l'\textbf{inverse} de la disparité : un objet proche a une grande disparité, un objet lointain une petite. Un objet à l'infini, comme une étoile, a une disparité nulle.
+
+\subsection{Correction pour notre scène}
+La formule suppose que les deux images ont le même centre $c_x$. Dans les images utilisées, les centres sont écartés de $\delta=31{,}086$~pixels. Cet écart s'ajoute à la disparité mesurée :
+\begin{equation}
+Z=\frac{f\,B}{d+\delta}, \qquad f=994{,}978~\text{px},\quad B=193{,}001~\text{mm},\quad \delta=31{,}086~\text{px}.\label{eq:zdelta}
+\end{equation}
+Ces valeurs sont publiées avec la scène~\cite{middlebury}. Oublier $\delta$ serait une erreur grave : le chapitre~\ref{ch:3d} montre que la forme de la scène serait déformée.
+
+\subsection{Un exemple complet}
+Le produit $f\,B$ vaut $994{,}978\times0{,}193001\approx192{,}0$. Suivons deux points de la photo :
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Point & Décalage mesuré $d$ & $d+\delta$ & Calcul & Profondeur\\\midrule
+Phare de la moto & 58 px & 89,1 px & $192{,}0/89{,}1$ & \textbf{2,2 m}\\
+Carton du fond & 21 px & 52,1 px & $192{,}0/52{,}1$ & \textbf{3,7 m}\\\bottomrule
+\end{tabular}
+\caption{Du décalage à la distance pour deux points de la scène.}\end{table}
+Une addition et une division suffisent. Le programme répète ce calcul pour chaque pixel.
+\begin{figure}[H]\centering\includegraphics[width=.92\textwidth]{simple_decalage}
+\caption{Le phare et le carton dans les deux photos. Le cercle fin rappelle la position dans l'image gauche.}\end{figure}
+
+\section{Chercher sur une ligne au lieu de toute l'image}
+Prenons un pixel de l'image gauche. Où se trouve son correspondant dans l'image droite ? Il peut se situer n'importe où le long du rayon qui passe par ce pixel. Vu depuis la caméra droite, ce rayon dessine une droite, appelée \textbf{ligne épipolaire}.
+
+Quand les deux caméras sont parfaitement parallèles et à la même hauteur, cette ligne est horizontale et porte le même numéro $y$. On dit que les images sont \textbf{rectifiées}. La figure~\ref{fig:rect} le vérifie sur notre scène : chaque ligne jaune passe par les mêmes détails des deux côtés.
+\begin{figure}[H]\centering\includegraphics[width=.88\textwidth]{etu_rectification}
+\caption{Images rectifiées. Un même détail se trouve sur la même ligne dans les deux photos.}\label{fig:rect}\end{figure}
+Le gain est considérable. Sans rectification, il faudrait chercher parmi 370\,500 pixels. Avec elle, il suffit de tester quelques dizaines de positions. La recherche devient aussi plus sûre, car il y a moins de candidats trompeurs.
+
+La figure~\ref{fig:profil} montre une portion de la ligne $y=\ProfilY$. Les deux courbes ont la même forme, mais elles sont décalées. En déplaçant la courbe droite de \ProfilDec{} pixels, elles se superposent presque parfaitement. \textbf{Trouver ce décalage, c'est exactement le travail d'un programme de stéréo.}
+\begin{figure}[H]\centering\includegraphics[width=.8\textwidth]{etu_profil}
+\caption{Niveaux de gris le long d'une même ligne dans les deux images.}\label{fig:profil}\end{figure}
+
+\section{La précision baisse avec la distance}\label{sec:precision}
+Supposons une petite erreur $\Delta d$ sur la disparité. En dérivant l'équation~\eqref{eq:z}, on obtient l'erreur sur la profondeur :
+\begin{equation}
+\Delta Z \approx \left|\frac{\partial Z}{\partial d}\right|\Delta d = \frac{f\,B}{d^2}\,\Delta d = \frac{Z^2}{f\,B}\,\Delta d .\label{eq:err}
+\end{equation}
+L'erreur augmente donc avec le \textbf{carré de la distance}. Si l'on s'éloigne deux fois plus, l'erreur est multipliée par quatre.
+\begin{figure}[H]\centering\includegraphics[width=.6\textwidth]{courbe}
+\caption{Décalage total selon la distance pour nos caméras. Passer de 2 à 3~m change l'image de \PasPres{} pixels ; passer de 8 à 9~m, de \PasLoin{} pixels seulement.}\label{fig:courbe}\end{figure}
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrr}\toprule
+Distance & Décalage total $d+\delta$ & Erreur pour 1 px & Erreur pour 0,17 px\\\midrule
+1 m & 192,0 px & 0,5 cm & 0,1 cm\\
+2 m & 96,0 px & 2,1 cm & 0,4 cm\\
+3 m & 64,0 px & 4,7 cm & 0,8 cm\\
+5 m & 38,4 px & 13,0 cm & 2,2 cm\\
+10 m & 19,2 px & 52,1 cm & 8,9 cm\\
+20 m & 9,6 px & 208,3 cm & 35,4 cm\\\bottomrule
+\end{tabular}
+\caption{Erreur théorique d'après l'équation~\eqref{eq:err}. La valeur 0,17~px est l'erreur médiane que nous mesurons avec SGBM au chapitre~\ref{ch:resultats}.}\label{tab:theorie}\end{table}
+Ce tableau explique pourquoi il faut une précision \textbf{plus fine que le pixel}. À 5~m, une erreur d'un pixel entier coûte 13~cm. Avec 0,17~pixel, elle descend à environ 2~cm.
+
+\section{Choisir l'écart entre les caméras}
+L'équation~\eqref{eq:err} suggère d'augmenter la base $B$ pour réduire l'erreur. Mais une grande base a deux défauts :
+\begin{itemize}
+\item les deux vues deviennent plus différentes, donc plus de points sont visibles dans une seule image ;
+\item la disparité maximale augmente, donc la recherche est plus longue.
+\end{itemize}
+Il faut trouver un compromis selon la distance de travail. Le chapitre~\ref{ch:synthese} mesure ce compromis sur une scène de synthèse.
+
+\section{Sensibilité à la calibration}
+Que se passe-t-il si les paramètres des caméras sont légèrement faux ? Le tableau~\ref{tab:calib} répond pour trois distances.
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+Erreur introduite & À 2 m & À 3 m & À 5 m\\\midrule
+\lignes{etu_calibration}\bottomrule
+\end{tabular}
+\caption{Changement de la profondeur, en centimètres, pour une petite erreur de calibration.}\label{tab:calib}\end{table}
+Deux familles apparaissent. Une erreur sur $f$ ou sur $B$ change toutes les distances dans la \textbf{même proportion} : c'est un problème d'échelle. Une erreur sur $\delta$ agit comme une erreur de disparité : elle augmente avec le carré de la distance et \textbf{déforme} la scène. Cette différence nous servira au chapitre~\ref{ch:3d}.
+
+\section{Bilan du chapitre}
+Deux caméras parallèles transforment un problème de distance en un problème de décalage. La formule est simple. La précision dépend de la distance, de la base et de la finesse de la disparité. Il reste à trouver ce décalage pour chaque pixel, ce qui est l'objet des chapitres suivants.

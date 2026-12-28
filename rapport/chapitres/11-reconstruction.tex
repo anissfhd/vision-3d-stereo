@@ -1,0 +1,75 @@
+\chapter{Reconstruire et mesurer en 3D}\label{ch:3d}
+\section{De l'image au nuage de points}
+Nous connaissons maintenant la profondeur $Z$ de chaque pixel. En inversant l'équation~\eqref{eq:projection}, on retrouve sa position complète :
+\begin{equation}
+X=\frac{(u-c_x)\,Z}{f},\qquad Y=\frac{(v-c_y)\,Z}{f}.\label{eq:inverse}
+\end{equation}
+On associe à ce point la couleur du pixel. L'ensemble forme un \textbf{nuage de points}. Pour la moto, il en contient \NbPoints.
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Construction du nuage (\texttt{vision3d/geometrie.py}).},label=lst:nuage]
+v, u = np.mgrid[: z.shape[0] : pas, : z.shape[1] : pas]
+zz = z[::pas, ::pas]
+ok = np.isfinite(zz) & (zz < z_max)
+zz, u, v = zz[ok], u[ok], v[ok]
+pts = np.stack([(u - centre[0]) * zz / f, (v - centre[1]) * zz / f, zz], 1)
+\end{lstlisting}
+\textbf{Exemple.} Le phare est au pixel $(541,155)$ et sa profondeur est d'environ 2,16~m. On trouve $X=(541-311{,}2)\times2{,}16/995\approx0{,}50$~m et $Y=(155-254{,}9)\times2{,}16/995\approx-0{,}22$~m. Le phare est donc à 50~cm à droite de l'axe de la caméra, et 22~cm au-dessus.
+
+\section{Regarder la scène sous un autre angle}
+Le nuage peut être observé depuis une position où aucune photo n'a été prise. Le programme tourne les points, les projette de nouveau, puis garde pour chaque pixel le point le plus proche. Cette dernière règle s'appelle le \textbf{tampon de profondeur} : elle évite de voir le mur à travers la moto.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{nuage}
+\caption{Nuage de \NbPoints{} points vu sous trois angles.}\label{fig:nuage}\end{figure}
+Les zones blanches ne sont pas des erreurs d'affichage. Ce sont les parties que la moto cachait sur la photo : aucune information n'existe à ces endroits. Pour les remplir, il faudrait d'autres photos.
+
+\section{Vue de dessus}
+Une vue de dessus est un bon moyen de juger la géométrie, car les défauts de profondeur y sont visibles.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_dessus}
+\caption{La scène vue de dessus : à gauche la référence, à droite notre calcul. La caméra se trouve en bas, à la profondeur 0.}\label{fig:dessus}\end{figure}
+On reconnaît la moto en bas, le banc à gauche, les étagères à droite et le mur au fond. Le calcul retrouve la même disposition. Les surfaces y sont un peu plus dispersées, et quelques traînées relient la moto au fond : elles viennent du filtre WLS, qui adoucit le passage d'un objet à l'autre.
+
+\section{Enregistrer le résultat}
+Le nuage est enregistré au format PLY, lisible par MeshLab, Blender et d'autres logiciels. Un en-tête en texte décrit le contenu, puis les points suivent en binaire. Chaque point occupe 15~octets : trois réels pour la position et trois octets pour la couleur. Le fichier complet pèse environ 5,5~Mo.
+
+\section{Mesurer un objet}
+Avec deux positions 3D, la distance réelle s'obtient par le théorème de Pythagore :
+\begin{equation}
+D=\sqrt{(X_A-X_B)^2+(Y_A-Y_B)^2+(Z_A-Z_B)^2}.
+\end{equation}
+Pour éviter qu'un pixel isolé ne fausse la mesure, le programme prend la médiane de la profondeur dans un petit carré de $9\times9$ autour de chaque point.
+\begin{figure}[H]\centering\includegraphics[width=.6\textwidth]{mesure}
+\caption{Distance mesurée entre les centres des deux roues.}\label{fig:mesure}\end{figure}
+Entre les centres des roues, notre calcul donne \RouesEst~cm. La référence Middlebury donne \RouesVrai~cm. L'accord est à \RouesErr~cm près.
+
+\section{Le résultat est-il réaliste ?}\label{sec:echelle}
+Ce résultat nous a pourtant surpris. Une moto dont les roues sont séparées de 94~cm serait très petite. Les fiches techniques des Yamaha Maxim indiquent entre 137 et 145~cm selon le modèle~\cite{maxim}, soit environ 1,5~fois plus.
+
+Notre calcul est d'accord avec la référence. Le problème, s'il existe, vient donc des données de départ. Le tableau~\ref{tab:calib} a montré deux types d'erreurs de calibration : celles qui changent l'\textbf{échelle}, et celles qui changent la \textbf{forme}. Nous pouvons tester la seconde.
+
+\subsection{Tester la forme avec des angles droits}
+Dans un garage, le sol est horizontal et la porte est verticale. L'angle entre les deux doit être proche de $90^\circ$. Nous ajustons un plan sur chaque surface et nous mesurons l'angle.
+
+Pour trouver un plan malgré les points faux, nous utilisons \textbf{RANSAC}~\cite{ransac} :
+\begin{enumerate}
+\item choisir trois points au hasard, qui définissent un plan ;
+\item compter les points proches de ce plan, à moins de 1\,\% de la distance ;
+\item recommencer 200 fois et garder le plan qui a le plus de points ;
+\item recalculer ce plan avec tous ses points.
+\end{enumerate}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+Angle mesuré & Valeur attendue & Avec $\delta$ & Sans $\delta$\\\midrule
+Sol et porte & $90^\circ$ & \AnglePorte° & \AnglePorteSans°\\
+Sol et carton & $90^\circ$ & \AngleCarton° & \AngleCartonSans°\\\bottomrule
+\end{tabular}
+\caption{Contrôle de la forme, sur la profondeur de référence.}\label{tab:angles}\end{table}
+Avec la formule complète, les angles sont proches de $90^\circ$. Sans le terme $\delta$, ils seraient très faux. \textbf{La formule est donc confirmée, et la forme de la scène est proche de la réalité}, à quelques degrés près.
+
+\subsection{Ce que l'on peut conclure}
+L'écart concerne seulement l'échelle, qui dépend directement de la base $B$. Une valeur publiée trop petite expliquerait ce que nous observons, mais \textbf{nous n'avons pas pu confirmer la cause}. Il est aussi possible que le modèle exact de la moto soit différent de celui des fiches consultées, même si un écart de 50\,\% paraît très grand.
+
+Nous gardons la valeur officielle. Toutes les distances de ce rapport sont exprimées dans cette échelle. La comparaison des méthodes, faite en pixels, n'est pas concernée.
+
+La leçon est utile pour tout projet de mesure : \textbf{un accord parfait avec la référence ne suffit pas, il faut aussi comparer avec le monde réel.}
+
+\section{Bilan du chapitre}
+La carte de profondeur devient une scène que l'on peut tourner, enregistrer et mesurer. La forme est fidèle à quelques degrés près. L'échelle dépend entièrement de la calibration, et un contrôle simple avec un objet connu permet de la vérifier.

@@ -83,10 +83,13 @@ def onglet_principe():
         Z = st.slider("Distance de l'objet (m)", 1.0, 10.0, 2.5, .1)
         B = st.slider("Écart entre les caméras (cm)", 5, 40, 19) / 100
         dec = D.FOCALE * B / Z
-        st.latex(r"d = \frac{f\,B}{Z} \quad\Longleftrightarrow\quad Z = \frac{f\,B}{d}")
         x, y = st.columns(2)
         x.metric("Décalage", f"{dec:.0f} pixels")
         y.metric("Effet d'une erreur de 1 px", fr(100 * Z / (dec - 1) if dec > 1 else np.nan) + " cm")
+        st.write("Éloignez l'objet : le décalage diminue. C'est ce décalage qui donne la distance.")
+        with st.expander("Voir la formule"):
+            st.latex(r"Z = \frac{f\,B}{d}")
+            st.caption("Z : distance, f : focale en pixels, B : écart entre les caméras, d : décalage.")
     with b:
         f = go.Figure()
         for cx, nom in ((-B / 2, "Caméra gauche"), (B / 2, "Caméra droite")):

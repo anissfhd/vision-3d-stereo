@@ -1,0 +1,51 @@
+\chapter{Introduction générale}
+\section{Contexte}
+Une caméra enregistre la couleur et la lumière, mais pas la distance. Pourtant, beaucoup de machines ont besoin de cette distance pour agir. Une voiture autonome doit savoir à combien de mètres se trouve un piéton. Un robot doit connaître la position d'une pièce avant de la saisir. Un casque de réalité augmentée doit placer un objet virtuel derrière une vraie table, et non devant.
+
+Il existe des capteurs qui mesurent directement la distance, comme le LiDAR ou les caméras à temps de vol. Ils sont utiles, mais ils émettent leur propre lumière et coûtent souvent plus cher qu'une caméra ordinaire. La nature propose une autre solution : \textbf{regarder la même scène depuis deux endroits}. C'est ce que font nos deux yeux.
+
+Ce projet étudie cette solution, appelée \textbf{vision stéréo}. Il montre comment deux photos prises côte à côte permettent de calculer la distance de chaque point visible, puis de reconstruire la scène en trois dimensions.
+
+\section{Problématique}
+La question centrale du rapport est la suivante :
+\begin{cle}
+Comment retrouver la troisième dimension d'une scène à partir de deux photos plates, et quelle confiance peut-on accorder au résultat ?
+\end{cle}
+Cette question contient en réalité trois problèmes :
+\begin{enumerate}
+\item \textbf{Un problème de géométrie.} Si l'on connaît la position d'un même point dans les deux images, comment en déduire sa distance ?
+\item \textbf{Un problème de correspondance.} Comment savoir que deux pixels, un dans chaque image, montrent le même point réel ? C'est la partie la plus difficile.
+\item \textbf{Un problème de mesure.} Comment vérifier que la distance trouvée est juste, et comprendre pourquoi elle est parfois fausse ?
+\end{enumerate}
+
+\section{Objectifs}
+Le sujet proposé s'intitule \emph{Introduction to Depth Estimation and 3D Vision}. Il demande d'expliquer les indices de profondeur et la vision stéréo à l'aide d'illustrations ou d'un exemple. Nous avons choisi d'aller plus loin et de construire un système complet. Les objectifs sont :
+\begin{itemize}
+\item expliquer comment on perçoit la profondeur avec une image, puis avec deux ;
+\item établir la formule qui relie le décalage entre les images à la distance ;
+\item programmer nous-mêmes une méthode simple, puis une seconde plus évoluée ;
+\item comparer ces méthodes à celles d'une bibliothèque reconnue, avec des mesures ;
+\item étudier l'effet du bruit, de la lumière, de la texture et des réglages ;
+\item reconstruire la scène en 3D et mesurer un objet ;
+\item rendre le tout visible dans une application interactive.
+\end{itemize}
+
+\section{Démarche suivie}
+Nous avons travaillé du plus simple au plus complexe. Chaque étape a été validée avant de passer à la suivante.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=5mm,b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,font=\small,text width=33mm,minimum height=16mm,inner sep=4pt},fl/.style={-{Stealth[length=2.4mm]},draw=gris,thick}]
+\node[b](a){\textbf{1. Comprendre}\\indices de profondeur, géométrie};
+\node[b,right=of a](c){\textbf{2. Programmer}\\une méthode simple, à la main};
+\node[b,right=of c](d){\textbf{3. Mesurer}\\comparer à la vérité terrain};
+\node[b,below=8mm of d](e){\textbf{4. Améliorer}\\une seconde méthode maison};
+\node[b,left=of e](f){\textbf{5. Éprouver}\\bruit, lumière, synthèse};
+\node[b,left=of f](g){\textbf{6. Montrer}\\application et scène 3D};
+\draw[fl](a)--(c);\draw[fl](c)--(d);\draw[fl](d)--(e);\draw[fl](e)--(f);\draw[fl](f)--(g);
+\end{tikzpicture}
+\caption{Les six étapes de la démarche.}\label{fig:demarche}\end{figure}
+Un principe a guidé tout le travail : \textbf{les tableaux de mesures et les courbes sont produits directement par des programmes}, sans recopie. On peut donc les relancer et vérifier.
+
+\section{Organisation du rapport}
+Le chapitre~\ref{ch:percevoir} présente les indices de profondeur et la preuve que deux images suffisent. Le chapitre~\ref{ch:geometrie} établit la géométrie. Le chapitre~\ref{ch:etat} situe le projet parmi les méthodes existantes, et le chapitre~\ref{ch:conception} décrit la conception du système.
+
+Les chapitres~\ref{ch:simple} et~\ref{ch:avance} expliquent les méthodes, d'abord la nôtre, puis les plus avancées. Les résultats occupent les chapitres~\ref{ch:resultats} à~\ref{ch:3d} : comparaison principale, robustesse, scène de synthèse et reconstruction 3D. Les chapitres~\ref{ch:application} et~\ref{ch:tests} présentent l'application et les tests. Le chapitre~\ref{ch:discussion} discute les limites, avant la conclusion. Les annexes contiennent le guide d'utilisation, les démonstrations, un glossaire et la liste des fichiers du projet.

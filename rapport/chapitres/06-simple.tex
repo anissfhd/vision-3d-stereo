@@ -1,0 +1,151 @@
+\chapter{Une première méthode, programmée à la main}\label{ch:simple}
+\section{L'idée}
+Prenons un petit carré de pixels dans l'image gauche. Nous le faisons glisser sur la même ligne de l'image droite, position après position. À chaque position, nous mesurons la différence. La position où la différence est la plus faible donne la disparité.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\draw[gris](0,0)rectangle(6,3);\draw[gris](8,0)rectangle(14,3);
+\node[above]at(3,3){Image gauche};\node[above]at(11,3){Image droite};
+\draw[dashed,gris](0,1.5)--(6,1.5)(8,1.5)--(14,1.5);
+\fill[orange!40](3.7,1.1)rectangle(4.5,1.9);\draw[orange,very thick](3.7,1.1)rectangle(4.5,1.9);
+\foreach \x in {11.7,11.2,10.7,9.7,9.2}{\draw[bleu!60](\x,1.1)rectangle(\x+.8,1.9);}
+\fill[vert!25](10.2,1.1)rectangle(11,1.9);\draw[vert,very thick](10.2,1.1)rectangle(11,1.9);
+\draw[-{Stealth},thick,bleu](12.3,.75)--node[below]{on teste chaque décalage}(9.4,.75);
+\node[vert]at(10.6,2.25){meilleur accord};
+\end{tikzpicture}
+\caption{Comparaison de blocs. La fenêtre orange est cherchée sur la même ligne à droite.}\label{fig:blocs}\end{figure}
+Pourquoi un carré, et non un seul pixel ? Parce qu'un pixel gris ressemble à des milliers d'autres pixels gris. Un carré de $11\times11$ contient 121~valeurs : il est beaucoup plus facile à reconnaître.
+
+\section{La mesure de différence}
+Nous utilisons la \textbf{somme des différences absolues}, ou SAD :
+\begin{equation}
+C(x,y,d)=\sum_{(i,j)\in W}\bigl|\,I_G(x+i,\,y+j)-I_D(x+i-d,\,y+j)\,\bigr| .\label{eq:sad}
+\end{equation}
+$W$ est la fenêtre et $d$ le décalage testé. La disparité retenue est celle du coût le plus faible :
+\begin{equation}
+\hat d(x,y)=\arg\min_{d}\,C(x,y,d).
+\end{equation}
+
+\subsection{Un exemple avec trois pixels}
+Cherchons le morceau $(10, 50, 90)$ dans l'image droite.
+\begin{table}[H]\centering\small
+\begin{tabular}{lccr}\toprule
+Décalage & Morceau à droite & Différences & Somme\\\midrule
+1 & 80 \quad 20 \quad 40 & $70+30+50$ & 150\\
+\textbf{2} & \textbf{12 \quad 48 \quad 91} & $\mathbf{2+2+1}$ & \textbf{5}\\
+3 & 40 \quad 90 \quad 10 & $30+40+80$ & 150\\\bottomrule
+\end{tabular}
+\caption{Calcul de SAD sur un exemple simple. Le décalage 2 gagne nettement.}\end{table}
+
+\section{Le volume de coût}
+Au lieu de traiter les pixels un par un, nous traitons les \textbf{décalages} un par un. Pour chaque décalage $k$, NumPy soustrait en une seule opération l'image droite décalée. Cette écriture évite les boucles lentes de Python.
+\needspace{13\baselineskip}
+\begin{lstlisting}[caption={Construction du volume de coût (\texttt{vision3d/stereo.py}).},label=lst:cout]
+def volume_cout(gauche, droite, nb_disp, w):
+    g, d = gris(gauche).astype(np.float32), gris(droite).astype(np.float32)
+    h, l = g.shape
+    cout = np.empty((nb_disp, h, l), np.float32)
+    for k in range(nb_disp):
+        diff = np.full((h, l), 255.0, np.float32)
+        diff[:, k:] = np.abs(g[:, k:] - d[:, : l - k])
+        cout[k] = moyenne_fenetre(diff, w)
+    return cout
+\end{lstlisting}
+Les $k$ premières colonnes n'ont pas de correspondant : leur position à droite serait hors de l'image. On leur donne la différence maximale, 255. Le programme calcule une moyenne au lieu d'une somme, ce qui ne change pas la position du minimum et permet de comparer des fenêtres de tailles différentes.
+
+\section{Aller vite : l'image intégrale}
+Calculer directement l'équation~\eqref{eq:sad} demande $w^2$ additions par pixel et par décalage. Avec une fenêtre de 11, cela fait $23{,}7~\text{millions}\times121\approx2{,}9$~milliards d'additions.
+
+L'\textbf{image intégrale}, introduite par Crow en 1984~\cite{crow}, supprime ce problème. Chaque case contient la somme de toutes les valeurs situées au-dessus et à gauche :
+\begin{equation}
+S(x,y)=\sum_{i\le x,\;j\le y} a(i,j).
+\end{equation}
+La somme d'un rectangle s'obtient ensuite avec \textbf{quatre lectures}, quelle que soit sa taille.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,c/.style={draw=gris,minimum size=9mm,inner sep=0}]
+\foreach \val/\x/\y in {1/0/0,2/1/0,3/2/0,4/0/1,7/0/2}{\node[c]at(\x*.9,-\y*.9){\val};}
+\foreach \val/\x/\y in {5/1/1,6/2/1,8/1/2,9/2/2}{\node[c,fill=orange!30]at(\x*.9,-\y*.9){\val};}
+\node at(.9,.85){Image};
+\begin{scope}[xshift=5.2cm]
+\foreach \val/\x/\y in {3/1/0,5/0/1,12/1/1,21/2/1,27/1/2}{\node[c]at(\x*.9,-\y*.9){\val};}
+\foreach \val/\x/\y in {1/0/0,6/2/0,12/0/2,45/2/2}{\node[c,fill=bleu!20]at(\x*.9,-\y*.9){\textbf{\val}};}
+\node at(.9,.85){Image intégrale};\end{scope}
+\node[right,align=left]at(8.6,-.9){Somme orange :\\[1mm]$45-6-12+1=\mathbf{28}$\\[1mm]et bien $5+6+8+9=28$};
+\end{tikzpicture}
+\caption{Calculer la somme d'un bloc avec quatre valeurs de l'image intégrale.}\label{fig:integrale}\end{figure}
+\needspace{11\baselineskip}
+\begin{lstlisting}[caption={Moyenne sur une fenêtre avec l'image intégrale.},label=lst:integrale]
+def moyenne_fenetre(a, w):
+    r = w // 2
+    p = np.pad(a, ((r + 1, r), (r + 1, r)), mode="edge").astype(np.float64)
+    p[0, :] = 0
+    p[:, 0] = 0
+    s = p.cumsum(0).cumsum(1)
+    return ((s[w:, w:] - s[:-w, w:] - s[w:, :-w] + s[:-w, :-w]) / (w * w)).astype(np.float32)
+\end{lstlisting}
+Nous avons mesuré l'effet réel sur notre image. La figure~\ref{fig:temps-integrale} montre que l'addition directe est plus rapide pour les petites fenêtres. À partir de 11, l'image intégrale gagne : \IntegraleMs~ms en moyenne, contre \DirecteMs~ms. Pour une fenêtre de 21, l'addition directe demande \DirecteGrand~ms. L'intérêt principal est donc un temps \textbf{constant}, ce qui permet de tester toutes les tailles librement.
+\begin{figure}[H]\centering\includegraphics[width=.68\textwidth]{etu_integrale}
+\caption{Temps pour calculer une moyenne locale sur toute l'image.}\label{fig:temps-integrale}\end{figure}
+
+\section{Pourquoi la texture est importante}
+La figure~\ref{fig:cout} montre le coût pour deux pixels réels de la scène. À gauche, sur une zone détaillée, la courbe a un seul creux profond, exactement à la vraie valeur. À droite, sur une zone lisse, la courbe est presque plate. Beaucoup de décalages se valent, et le moindre bruit décide du gagnant.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{cout}
+\caption{Coût SAD de deux pixels, fenêtre de 11. Trait pointillé : vraie disparité.}\label{fig:cout}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.9\textwidth]{simple_texture}
+\caption{Une zone facile et une zone difficile de la photo.}\end{figure}
+
+\section{Une précision plus fine que le pixel}
+Les décalages testés sont entiers. Or, le tableau~\ref{tab:theorie} a montré qu'un pixel entier est trop grossier. Nous faisons donc passer une parabole par trois coûts : celui du minimum, noté $b$, et ceux de ses voisins, $a$ et $c$. Le sommet de la parabole donne une correction :
+\begin{equation}
+\Delta=\frac{a-c}{2\,(a-2b+c)} .\label{eq:parabole}
+\end{equation}
+\textbf{Exemple.} Si les coûts pour 19, 20 et 21 valent 12, 5 et 9, alors $\Delta=\frac{12-9}{2\,(12-10+9)}\approx0{,}14$. La disparité devient 20,14.
+\begin{figure}[H]\centering\includegraphics[width=.68\textwidth]{etu_souspixel}
+\caption{Répartition des erreurs avec et sans la parabole.}\label{fig:souspixel}\end{figure}
+L'effet est net sur la figure~\ref{fig:souspixel} : la courbe devient plus haute et plus étroite. L'erreur médiane passe de \MedEntier{} à \MedParabole~pixel. SGBM, présenté au chapitre suivant, descend à \MedSgbm~pixel.
+
+\section{Détecter les réponses douteuses}
+Un point caché dans une image n'a pas de correspondant. Le programme trouvera pourtant toujours un minimum. Il faut donc un contrôle.
+
+La \textbf{vérification gauche-droite} refait la recherche dans l'autre sens. Si le pixel $x$ de gauche choisit le pixel $x-d$ de droite, alors ce dernier doit choisir $x$ en retour. Si les deux réponses diffèrent de plus d'un pixel, la disparité est supprimée.
+\begin{figure}[H]\centering
+\resizebox{.95\textwidth}{!}{\begin{tikzpicture}[font=\small]
+\foreach \y/\txt in {0/Cohérent,-2.2/Incohérent}{\draw[gris](0,\y)--(5,\y);\draw[gris](7.5,\y)--(12.5,\y);\node[left]at(-.2,\y){\txt};}
+\node at(2.5,.9){Ligne de l'image gauche};\node at(10,.9){Ligne de l'image droite};
+\fill[bleu](3.5,0)circle(3pt);\fill[orange](9.5,0)circle(3pt);
+\draw[-{Stealth},bleu,thick](3.6,.1)to[bend left=18](9.4,.1);\draw[-{Stealth},orange,thick](9.4,-.1)to[bend left=18](3.6,-.1);
+\fill[bleu](3.5,-2.2)circle(3pt);\fill[orange](9.5,-2.2)circle(3pt);\fill[gris](1.5,-2.2)circle(3pt);
+\draw[-{Stealth},bleu,thick](3.6,-2.1)to[bend left=18](9.4,-2.1);\draw[-{Stealth},orange,thick](9.4,-2.3)to[bend left=18](1.6,-2.3);
+\node[vert]at(13.3,0){\textbf{gardé}};\node[orange]at(13.4,-2.2){\textbf{supprimé}};
+\end{tikzpicture}}
+\caption{Principe de la vérification gauche-droite.}\end{figure}
+Ce contrôle ne demande pas de recalculer les coûts. Le volume contient déjà toutes les comparaisons : il suffit de le relire en partant de l'image droite.
+\needspace{10\baselineskip}
+\begin{lstlisting}[caption={Vérification gauche-droite à partir du volume déjà calculé.},label=lst:lr]
+cout_d = np.full_like(cout, cout.max() + 1)
+for k in range(n):
+    cout_d[k, :, : l - k] = cout[k, :, k:]
+disp_d = cout_d.argmin(0)
+xd = np.clip(x - meilleur, 0, l - 1)
+disp[np.abs(disp_d[y, xd] - meilleur) > 1] = np.nan
+\end{lstlisting}
+
+\section{Ce qu'apporte chaque étape}\label{sec:ablation}
+Pour savoir si une étape est utile, nous l'ajoutons seule et nous mesurons. Les mesures sont définies en détail au chapitre~\ref{ch:resultats}.
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrr}\toprule
+Étapes cumulées & Densité & Erreur moy. & $>0{,}5$ px & Rép. fausses & Faux ou vides\\
+ & (\%) & (px) & ou vide (\%) & (\%) & (\%)\\\midrule
+\lignes{etu_ablation}\bottomrule
+\end{tabular}
+\caption{Effet de chaque étape de la méthode SAD (fenêtre de 11).}\label{tab:ablation}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_ablation}
+\caption{La carte à trois moments du calcul. En blanc : réponse supprimée.}\label{fig:ablation}\end{figure}
+Ce tableau contient une leçon importante. La vérification gauche-droite \textbf{augmente} les pixels faux ou vides, de 26,2 à 30,6\,\%. Est-elle donc inutile ? Non. Elle divise presque par deux les réponses fausses, de 26,2 à 14,1\,\%, et l'erreur moyenne tombe à 2,05~pixels. Le programme répond moins souvent, mais on peut davantage lui faire confiance.
+
+Pour un robot, une absence de réponse vaut mieux qu'une distance fausse. Nous gardons donc cette vérification. Le remplissage des trous n'apporte rien ici, car les zones manquantes sont trop grandes : la valeur recopiée est souvent mauvaise.
+
+\section{Coût du calcul}
+Pour une image de $N$ pixels et $D$ décalages, la méthode demande un temps proportionnel à $N\times D$, indépendant de la fenêtre. La mémoire est aussi proportionnelle à $N\times D$. Avec nos réglages, le calcul prend environ une seconde (\SadMs~ms).
+
+\section{Bilan du chapitre}
+La méthode tient en quelques dizaines de lignes. Elle retrouve la forme de la moto et sait reconnaître une partie de ses erreurs. Sa faiblesse est claire : chaque pixel décide seul. Sur une surface lisse, il n'a pas assez d'information. Le chapitre suivant corrige ce défaut.

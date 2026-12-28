@@ -1,0 +1,70 @@
+\chapter{Réglages et robustesse}\label{ch:robustesse}
+Le chapitre précédent compare les méthodes dans de bonnes conditions. Ici, nous changeons un paramètre à la fois pour voir ce qui se dégrade, et pourquoi. La mesure utilisée est toujours la part de pixels faux ou vides.
+
+\section{La taille de la fenêtre}
+\begin{figure}[H]\centering\includegraphics[width=.7\textwidth]{fenetre}
+\caption{Effet de la taille de la fenêtre.}\label{fig:fen}\end{figure}
+Une petite fenêtre contient trop peu d'information : elle se trompe facilement. Une grande fenêtre mélange l'objet et le fond, ce qui rend les bords flous. Le bon réglage est un compromis.
+
+StereoBM obtient son meilleur résultat à 11~pixels. SGBM dépend peu de ce choix, car les pénalités jouent déjà le rôle de lien entre voisins. Pour notre méthode SAD, nous gardons aussi 11 : le gain est faible au-delà, et la comparaison avec StereoBM reste directe.
+
+\textbf{Une limite technique.} SGBM n'est testé que jusqu'à 9~pixels. Avec nos pénalités, une fenêtre plus grande produit des coûts qui dépassent la capacité des entiers sur 16~bits utilisés par OpenCV. Le résultat s'effondre sans aucun message d'erreur. Notre programme refuse donc explicitement ce réglage.
+
+\section{Le nombre de décalages testés}
+\begin{figure}[H]\centering\includegraphics[width=.7\textwidth]{etu_nbdisp}
+\caption{Effet du décalage maximal cherché.}\label{fig:nbdisp}\end{figure}
+Si la recherche s'arrête trop tôt, les objets proches ne peuvent pas être trouvés. Avec 32~décalages, SGBM rate \NbSgbmPetit\,\% des pixels, car \PartTrente\,\% des points de la scène ont une disparité plus grande que 32. À partir de 64, tous les points sont accessibles.
+
+Aller plus loin n'améliore rien. L'effet est même légèrement négatif : avec 128~décalages, SAD passe de \SadTotal{} à \NbSadGrand\,\%, car il y a plus de fausses pistes. Le temps de calcul augmente aussi. Il faut donc estimer la distance minimale de la scène avant de choisir ce réglage.
+
+\section{Le bruit}
+Une photo prise dans une pièce sombre contient du grain. Nous l'imitons en ajoutant à chaque pixel une valeur au hasard, suivant une loi normale. L'expérience est répétée avec trois tirages.
+\begin{figure}[H]\centering\includegraphics[width=.7\textwidth]{bruit}
+\caption{Effet d'un bruit ajouté aux deux images (moyenne de 3 tirages).}\label{fig:bruit}\end{figure}
+Toutes les méthodes se dégradent. Pour un bruit de 20~niveaux de gris, StereoBM rate \BmBruit\,\% des pixels, contre \SadBruit\,\% pour SAD et \SgbmBruit\,\% pour SGBM. StereoBM est fragile parce qu'elle rejette les pixels douteux. WLS reste la meilleure (\WlsBruit\,\%), mais son avantage diminue : remplir des trous ne sert à rien si les voisins sont faux.
+
+\section{Un changement de lumière}
+Deux caméras n'ont jamais exactement la même exposition. Nous multiplions la luminosité de l'image droite par un facteur compris entre 0,6 et 1,4, et nous comparons quatre fonctions de coût, avec la même fenêtre de 11.
+\begin{figure}[H]\centering\includegraphics[width=.72\textwidth]{etu_lumiere}
+\caption{Effet d'une différence de luminosité entre les deux caméras.}\label{fig:lumiere}\end{figure}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrrr}\toprule
+Coût & 0,6 & 0,8 & 0,9 & 1,0 & 1,1 & 1,2 & 1,4\\\midrule
+\lignes{etu_lumiere}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) selon la luminosité de l'image droite.}\label{tab:lumiere}\end{table}
+C'est l'expérience la plus parlante du chapitre. Avec une image droite assombrie de 20\,\%, SAD passe de \SadTotal{} à \SadSombre\,\% d'échecs. Dans les mêmes conditions, census reste à \CensusSombre\,\% et la corrélation normalisée à \NccSombre\,\%.
+
+L'explication est simple. SAD compare des valeurs absolues : si une image est plus sombre, tout semble différent. Census compare des \textbf{ordres}, plus clair ou plus sombre que le voisin, et cet ordre ne change pas. Ce résultat justifie le choix de census pour notre seconde méthode.
+
+\section{La fonction de coût}
+\begin{figure}[H]\centering\includegraphics[width=.72\textwidth]{etu_couts}
+\caption{Quatre fonctions de coût, sans autre changement.}\label{fig:couts}\end{figure}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Coût & $w=3$ & $w=5$ & $w=7$ & $w=11$ & $w=15$\\\midrule
+\lignes{etu_couts}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) selon le coût et la taille de la fenêtre.}\label{tab:couts}\end{table}
+Même sans changement de lumière, census est nettement meilleur. Avec une fenêtre de 11, il donne \CensusTotal\,\% d'échecs, contre \SadTotal\,\% pour SAD. \textbf{Changer seulement la mesure de ressemblance divise donc l'erreur par deux.} La corrélation normalisée se place entre les deux. Le carré des différences fait un peu mieux que la valeur absolue sur cette scène.
+
+\section{Un mauvais alignement vertical}
+Tout le calcul suppose que les lignes des deux images correspondent. Nous décalons volontairement l'image droite vers le bas.
+\begin{figure}[H]\centering\includegraphics[width=.7\textwidth]{etu_alignement}
+\caption{Effet d'un décalage vertical entre les deux images.}\label{fig:alignement}\end{figure}
+Un demi-pixel ne change presque rien : SGBM passe de \SgbmTotal{} à \AligSgbmDemi\,\%. Avec 2~pixels, l'échec est net : \AligSgbmDeux\,\% pour SGBM et \AligSadDeux\,\% pour SAD. Deux pixels sont pourtant invisibles à l'œil sur une photo.
+
+Cette expérience explique pourquoi \textbf{deux photos prises à main levée ne donnent pas un bon résultat} sans traitement. Il faut d'abord calibrer et rectifier les images avec une précision meilleure qu'un pixel.
+
+\section{Résumé}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+Difficulté & \textbf{Effet} & \textbf{Que faire ?}\\\midrule
+Fenêtre trop petite & Réponses instables & Augmenter, ou utiliser SGBM\\
+Fenêtre trop grande & Bords flous & Réduire, ou filtrer avec l'image\\
+Recherche trop courte & Objets proches perdus & Estimer la distance minimale\\
+Bruit & Dégradation progressive & Mieux éclairer la scène\\
+Lumière différente & SAD devient inutilisable & Utiliser census ou la corrélation\\
+Mauvais alignement & Échec dès 2 pixels & Calibrer et rectifier\\\bottomrule
+\end{tabularx}
+\caption{Résumé des difficultés étudiées.}\end{table}

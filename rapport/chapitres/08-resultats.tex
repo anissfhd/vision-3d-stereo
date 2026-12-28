@@ -1,0 +1,110 @@
+\chapter{Résultats principaux}\label{ch:resultats}
+\section{Comment mesurer une erreur}
+Pour chaque pixel qui possède une référence $d^*$, on calcule l'écart $e=|d-d^*|$. Quatre mesures résument ces écarts :
+\begin{itemize}
+\item \textbf{densité} : part des pixels pour lesquels la méthode donne une réponse ;
+\item \textbf{erreur moyenne} : moyenne de $e$ sur les réponses données, en pixels ;
+\item \textbf{réponses fausses} : part des réponses dont l'erreur dépasse 2~pixels ;
+\item \textbf{faux ou vides} : comme la précédente, mais une absence de réponse compte comme une erreur.
+\end{itemize}
+La dernière est la plus juste pour comparer. Une méthode pourrait en effet obtenir peu de réponses fausses en ne répondant presque jamais. Le tableau~\ref{tab:exemple-mesure} l'illustre.
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+Méthode imaginaire & Densité & Réponses fausses & Faux ou vides\\\midrule
+Prudente : répond à 50 pixels sur 100, 1 faux & 50\,\% & 2\,\% & 51\,\%\\
+Audacieuse : répond à 100 pixels, 12 faux & 100\,\% & 12\,\% & 12\,\%\\\bottomrule
+\end{tabular}
+\caption{Pourquoi une seule mesure ne suffit pas.}\label{tab:exemple-mesure}\end{table}
+Le seuil de 2~pixels correspond, à 3~m, à une erreur d'environ 9~cm.
+
+\section{Conditions des essais}
+Les cinq méthodes reçoivent les mêmes images et cherchent parmi 64 décalages. Les durées ont été mesurées sur le même ordinateur, sans autre calcul en parallèle, avec la médiane de plusieurs essais. Elles varient un peu d'une exécution à l'autre : il faut retenir l'ordre de grandeur.
+
+OpenCV ne donne pas de réponse sur les 64 premières colonnes. Pour comparer équitablement, nous ajoutons une marge à gauche des images avant l'appel, puis nous la retirons.
+
+\section{Comparaison des méthodes}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrr}\toprule
+Méthode & Fenêtre & Densité & Erreur moy. & Rép. fausses & Faux ou vides & Temps\\
+ & (px) & (\%) & (px) & (\%) & (\%) & (ms)\\\midrule
+\lignes{methodes}
+Census + chemins & 3 & \CheminsDensite & \CheminsMae & \CheminsTotal & \CheminsTotal & \CheminsMs\\\bottomrule\end{tabular}
+\caption{Résultats sur la scène réelle.}\label{tab:res}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{comparaison}
+\caption{En haut, la disparité trouvée (clair = proche, blanc = sans réponse). En bas, l'erreur.}\label{fig:comp}\end{figure}
+Lecture du tableau, ligne par ligne :
+\begin{itemize}
+\item \textbf{SAD maison} retrouve bien la forme de la moto. Elle échoue sur le sol et la porte, trop lisses.
+\item \textbf{StereoBM} est environ \RapportBm{} fois plus rapide que notre version Python, et plus fiable.
+\item \textbf{SGBM} a la plus faible erreur moyenne, \SgbmMae~pixel, grâce à la contrainte entre voisins.
+\item \textbf{SGBM + WLS} répond presque partout et obtient le meilleur score global, \WlsTotal\,\%. En revanche, il invente des valeurs dans les zones cachées : son erreur moyenne remonte à \WlsMae~pixel.
+\item \textbf{Census + chemins}, notre seconde méthode, atteint \CheminsTotal\,\%. Elle se place entre SGBM et SGBM + WLS, mais elle est la plus lente.
+\end{itemize}
+
+\section{Le classement dépend de la précision demandée}
+Un seuil de 2~pixels est un choix. Que se passe-t-il si l'on est plus exigeant ?
+\begin{figure}[H]\centering\includegraphics[width=.74\textwidth]{etu_seuils}
+\caption{Part des pixels corrects selon l'erreur acceptée. Trait pointillé : seuil de 2 pixels.}\label{fig:seuils}\end{figure}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Méthode & $>0{,}5$ px & $>1$ px & $>2$ px & $>4$ px\\\midrule
+\lignes{etu_seuils}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) pour quatre seuils.}\label{tab:seuils}\end{table}
+Le résultat est intéressant. Le filtre WLS est le meilleur à 2 et 4~pixels, mais il devient \textbf{moins bon} que SGBM au-dessous de 1~pixel. En lissant la carte, il corrige les grosses erreurs et déplace légèrement les valeurs déjà justes. Pour une mesure précise, SGBM ou notre seconde méthode sont préférables. Pour une carte complète et agréable à regarder, WLS convient mieux. \textbf{Il n'y a donc pas une meilleure méthode, mais une meilleure méthode pour un usage donné.}
+
+\section{Où se trouvent les erreurs ?}
+Nous avons classé les pixels en quatre types :
+\begin{itemize}
+\item \textbf{cachés} : la référence montre que le point est masqué dans l'image droite, ou hors de son cadre ;
+\item \textbf{bord d'objet} : la profondeur change brutalement dans un voisinage de 9~pixels ;
+\item \textbf{lisses} : l'écart-type des niveaux de gris est inférieur à 5 dans une fenêtre de 11 ;
+\item \textbf{texturés} : tous les autres.
+\end{itemize}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_regions}
+\caption{Classement automatique des pixels de la scène.}\label{fig:regions}\end{figure}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrr}\toprule
+Zone & Part (\%) & SAD maison & StereoBM & SGBM & SGBM + WLS & Census + ch.\\\midrule
+\lignes{etu_regions}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) selon le type de zone.}\label{tab:regions}\end{table}
+Trois conclusions se dégagent :
+\begin{enumerate}
+\item \textbf{Les zones lisses} sont le point faible de SAD, avec la moitié des pixels ratés. L'agrégation par chemins règle presque entièrement ce problème : notre seconde méthode n'y rate que 1,7\,\% des pixels.
+\item \textbf{Les zones cachées} sont ratées par toutes les méthodes. C'est normal : l'information n'existe pas dans la seconde image. WLS en devine un peu plus de la moitié, en prolongeant le fond.
+\item \textbf{Les bords d'objet} sont peu nombreux dans ce tableau, car la référence de Middlebury est souvent absente à ces endroits. Ce chiffre doit donc être lu avec prudence.
+\end{enumerate}
+
+\section{Trois zones observées de près}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_zooms}
+\caption{Détails de la scène : référence et résultat de quatre méthodes.}\label{fig:zooms}\end{figure}
+\begin{itemize}
+\item \textbf{La porte lisse.} SAD laisse de grands trous. Les trois autres méthodes la remplissent correctement.
+\item \textbf{La roue avant.} Entre les branches de la roue, on devrait voir le fond. La plupart des méthodes bouchent ces petits espaces : ils sont trop étroits pour leur fenêtre.
+\item \textbf{Le guidon.} Les tiges fines devant un fond éloigné sont très difficiles. WLS arrondit les formes ; notre seconde méthode laisse une tache fausse dans la zone cachée.
+\end{itemize}
+
+\section{Précision en centimètres}
+Les pixels ne parlent pas à tout le monde. La figure~\ref{fig:errz} traduit l'erreur de SGBM en centimètres, selon la distance.
+\begin{figure}[H]\centering\includegraphics[width=.72\textwidth]{erreur_profondeur}
+\caption{Erreur de profondeur de SGBM selon la distance, comparée à l'équation~\eqref{eq:err}.}\label{fig:errz}\end{figure}
+L'erreur médiane est de \ErrDispMed~pixel, soit \ErrZMed~cm, ou \ErrZRel\,\% de la distance. Elle passe de \ErrZPres~cm pour les points proches à \ErrZLoin~cm pour les plus lointains. La courbe mesurée suit bien la formule théorique. \textbf{La théorie du chapitre~\ref{ch:geometrie} est donc vérifiée par l'expérience.}
+
+Il s'agit d'une médiane : la moitié des pixels fait mieux, l'autre moitié fait moins bien. Elle ne décrit pas les grosses erreurs, qui sont comptées à part dans les pixels faux.
+
+\section{Temps de calcul}
+\begin{figure}[H]\centering\includegraphics[width=.86\textwidth]{etu_temps}
+\caption{Temps de calcul selon la taille de l'image. Les deux axes sont logarithmiques.}\label{fig:temps}\end{figure}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrrr}\toprule
+Taille & Décalages & SAD maison & StereoBM & SGBM & SGBM + WLS & Census + ch.\\\midrule
+\lignes{etu_temps}\bottomrule
+\end{tabular}
+\caption{Temps en millisecondes. Le nombre de décalages suit la taille de l'image.}\label{tab:temps}\end{table}
+Quand on double la largeur de l'image, on multiplie les pixels par quatre et les décalages par deux. Le travail est donc multiplié par huit. Nos mesures sont proches de cette prévision : de $370\times250$ à $741\times500$, notre seconde méthode passe de 0,3 à 2,9~secondes.
+
+Une caméra vidéo donne 25 images par seconde, soit 40~ms par image. À cette taille, StereoBM tient ce rythme et SGBM en est proche. Nos deux méthodes en Python n'y arrivent pas. Leur but est d'être lues et comprises.
+
+\section{Bilan du chapitre}
+Les méthodes qui font participer les voisins divisent les erreurs par deux ou trois. WLS donne la carte la plus complète, SGBM la plus fidèle, StereoBM la plus rapide. Notre seconde méthode est compétitive en qualité. Les erreurs restantes viennent surtout des zones cachées, que deux images ne peuvent pas résoudre.

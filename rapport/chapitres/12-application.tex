@@ -1,0 +1,57 @@
+\chapter{L'application interactive}\label{ch:application}
+\section{Objectif}
+Un rapport montre des résultats fixes. L'application permet de les refaire en direct et de répondre à la question : « et si l'on change ce réglage ? » Elle s'ouvre dans un navigateur, mais tout le calcul se fait sur l'ordinateur, sans internet.
+
+\section{Organisation de l'écran}
+À gauche, une colonne contient les réglages communs : la méthode, la taille de la fenêtre, le décalage maximal et le bruit ajouté. À droite, six onglets suivent l'ordre du raisonnement.
+
+\subsection{Onglet 1 : le principe}
+L'utilisateur éloigne un objet virtuel et voit le décalage diminuer. Il peut aussi changer l'écart entre les caméras. L'écran affiche l'effet d'une erreur d'un pixel, en centimètres. La formule est disponible dans un volet, pour ne pas gêner une première lecture.
+
+\subsection{Onglet 2 : la carte de profondeur}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{carte.png}}
+\caption{Carte de profondeur. La distance s'affiche au passage de la souris.}\end{figure}
+Quatre nombres résument la qualité. L'utilisateur peut afficher la référence ou la carte des erreurs. En passant de SAD à SGBM + WLS, on voit les trous disparaître.
+
+\subsection{Onglet 3 : la scène 3D}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{scene3d.png}}
+\caption{Scène 3D, que l'on tourne à la souris.}\end{figure}
+Un curseur masque ce qui est plus loin qu'une distance choisie, ce qui permet d'isoler la moto. L'affichage est limité à 70\,000 points pour rester fluide.
+
+\subsection{Onglet 4 : mesurer}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{mesurer.jpg}}
+\caption{Mesure entre deux points, avec la valeur de référence.}\end{figure}
+Deux points se déplacent avec des curseurs. La distance calculée et la distance de référence sont affichées ensemble. Une note rappelle la question d'échelle discutée au chapitre~\ref{ch:3d}.
+
+\subsection{Onglet 5 : le mot caché}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{mot.png}}
+\caption{Le mot caché : invisible dans chaque image, il apparaît par comparaison.}\end{figure}
+C'est l'expérience de la section~\ref{sec:julesz}. Le public choisit un mot, ce qui montre que le résultat n'est pas préparé à l'avance.
+
+\subsection{Onglet 6 : vos images}
+\begin{figure}[H]\centering\fbox{\includegraphics[width=.72\textwidth]{images.jpg}}
+\caption{Chargement de deux autres images rectifiées.}\end{figure}
+Sans calibration, le programme affiche la disparité et non des mètres. Il refuse deux images de tailles différentes et signale un fichier illisible.
+
+\section{Fonctionnement interne}
+Streamlit relance tout le programme à chaque action de l'utilisateur. C'est simple, mais un calcul d'une seconde serait refait sans raison. Deux mécanismes évitent ce problème.
+\begin{itemize}
+\item \textbf{La mémoire des résultats.} Une fonction marquée \texttt{cache\_data} n'est exécutée qu'une fois pour les mêmes réglages. Revenir à une méthode déjà testée est immédiat.
+\item \textbf{Les fragments.} Un onglet marqué \texttt{fragment} se met à jour seul. Révéler le mot caché ne recalcule donc pas la carte de profondeur.
+\end{itemize}
+\needspace{11\baselineskip}
+\begin{lstlisting}[caption={Un onglet indépendant du reste de la page (\texttt{app.py}, extrait simplifié).},label=lst:fragment]
+@st.fragment
+def onglet_mot():
+    mot = st.text_input("Mot à cacher (sans accent)", "EMSI", max_chars=8)
+    jg, jd, _ = D.stereogramme(mot)
+    if st.toggle("Révéler le mot"):
+        r = S.disparite_sad(jg, jd, 24, 9, coherence=False)
+        st.plotly_chart(carte(r, "Décalage calculé", "px"))
+\end{lstlisting}
+
+\section{Lancer l'application}
+Un double-clic sur \fichier{LANCER_DEMO.bat} suffit. Ce fichier vérifie que l'environnement Python existe, l'installe si nécessaire, démarre le serveur local et ouvre le navigateur. L'annexe~\ref{an:guide} contient le guide complet.
+
+\section{Bilan du chapitre}
+L'application rend chaque chapitre du rapport manipulable. Elle utilise exactement les mêmes fonctions que les expériences : ce qui est montré en direct est donc ce qui a été mesuré.

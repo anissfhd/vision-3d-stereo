@@ -8,6 +8,7 @@
 % ---- À compléter (vide = non affiché) ----
 \newcommand{\auteur}{Fahdi Aniss}
 \newcommand{\binome}{}
+\newcommand{\encadrant}{Dr Ayoub Esswidi}
 % ------------------------------------------
 
 \input{../rapport/chiffres}
@@ -23,6 +24,8 @@
 \setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par}
 \tikzset{b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,inner sep=5pt,minimum height=13mm,font=\small},fl/.style={-{Stealth[length=2.5mm]},thick,draw=gris},
   px/.style={draw=gris,minimum width=11mm,minimum height=8mm,font=\small,inner sep=0pt}}
+% Une ligne du plan : numéro, titre, détail.
+\newcommand{\partie}[3]{{\color{bleu}\LARGE\bfseries #1} & {\large\bfseries\color{nuit}#2}\\ & {\small #3}\\[5mm]}
 % Phrase simple en bas de chaque diapositive.
 \newcommand{\clair}[1]{\vfill\begin{tikzpicture}\node[fill=clair,rounded corners=3pt,inner sep=6pt,text width=.955\textwidth,align=flush left,font=\small]{\textbf{\color{nuit}En clair :} #1};\end{tikzpicture}\vspace{4mm}}
 \hypersetup{pdftitle={La vision 3D expliquée simplement}}
@@ -33,12 +36,21 @@
 \begin{tikzpicture}[remember picture,overlay]
 \node[anchor=north west,inner sep=0pt] at ([xshift=8mm,yshift=-5mm]current page.north west){\includegraphics[width=36mm]{logo-emsi}};
 \end{tikzpicture}
-\par\vspace{21mm}\centering
-{\color{gris}\small Projet Artificial Vision -- Sujet 30 : \textit{Introduction to Depth Estimation and 3D Vision}}\\[3mm]
+\par\vspace{19mm}\centering
+{\color{gris}\small Vision artificielle -- Sujet 30 : \textit{Introduction to Depth Estimation and 3D Vision}}\\[3mm]
 {\color{nuit}\LARGE\bfseries Comment un ordinateur voit en 3D}\\[2mm]
 {\large Le projet expliqué pas à pas}\\[3mm]
 \includegraphics[height=22mm]{gauche}\hspace{2mm}\includegraphics[height=22mm]{disparite_wls}\\[3mm]
-{\bfseries\auteur\ifx\binome\empty\else\ et \binome\fi}\\{\small\color{gris}Année universitaire 2026--2027}
+{\bfseries\auteur\ifx\binome\empty\else\ et \binome\fi}\\{\small Sous la direction du \encadrant}\\{\small\color{gris}Année universitaire 2026--2027}
+\end{frame}
+
+% Plan
+\begin{frame}{Plan}
+\vspace{4mm}\begin{tabular}{@{\hspace{6mm}}l@{\hspace{9mm}}l}
+\partie{01}{Le principe}{Pourquoi deux photos donnent la distance}
+\partie{02}{Le programme}{Retrouver les points, comparer les méthodes, mesurer les erreurs}
+\partie{03}{Les résultats et l'application}{Carte de distances, scène 3D, démonstration et limites}
+\end{tabular}
 \end{frame}
 
 % 2

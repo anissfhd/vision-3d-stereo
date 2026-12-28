@@ -1,0 +1,92 @@
+\chapter{Analyse et conception}\label{ch:conception}
+\section{Les besoins}
+Le système a deux types d'utilisateurs. L'\textbf{étudiant} veut comprendre et modifier les méthodes. Le \textbf{public}, professeur ou camarades, veut voir le résultat sans lire le code.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}lX}\toprule
+Repère & \textbf{Besoin fonctionnel}\\\midrule
+B1 & Calculer une carte de disparité à partir de deux images rectifiées\\
+B2 & Choisir la méthode et ses réglages\\
+B3 & Convertir la disparité en mètres avec la calibration\\
+B4 & Comparer le résultat à une vérité terrain et chiffrer l'erreur\\
+B5 & Construire un nuage de points en couleur et l'enregistrer\\
+B6 & Mesurer la distance réelle entre deux pixels\\
+B7 & Créer un stéréogramme à partir d'un mot choisi\\
+B8 & Accepter d'autres images\\\bottomrule
+\end{tabularx}
+\caption{Besoins fonctionnels.}\end{table}
+S'y ajoutent des besoins de qualité :
+\begin{itemize}
+\item \textbf{lisibilité} : le code doit pouvoir être expliqué à l'oral ;
+\item \textbf{autonomie} : la démonstration doit fonctionner sans internet ;
+\item \textbf{reproductibilité} : les figures et les chiffres doivent pouvoir être recalculés ;
+\item \textbf{réactivité} : un changement de réglage doit être visible rapidement.
+\end{itemize}
+
+\section{Cas d'utilisation}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,cas/.style={draw=bleu,fill=clair,ellipse,align=center,minimum width=48mm,minimum height=9mm,inner sep=1pt}]
+\draw[gris,rounded corners](2.6,-6.6)rectangle(9.6,1);\node[gris]at(6.1,.7){Application};
+\foreach \y/\txt/\nom in {0/Comprendre le principe/ca,-1.2/Comparer les méthodes/cb,-2.4/Explorer la scène 3D/cc,-3.6/Mesurer un objet/cd,-4.8/Cacher un mot/ce,-6/Essayer ses images/cf}{\node[cas](\nom)at(6.1,\y){\txt};}
+\draw[thick](0,-2.2)circle(.25);\draw[thick](0,-2.45)--(0,-3.3)(-.4,-2.75)--(.4,-2.75)(0,-3.3)--(-.35,-3.9)(0,-3.3)--(.35,-3.9);\node[below]at(0,-4){Utilisateur};
+\foreach \nom in {ca,cb,cc,cd,ce,cf}{\draw[gris](.5,-2.9)--(\nom.west);}
+\end{tikzpicture}
+\caption{Cas d'utilisation de l'application.}\label{fig:cas}\end{figure}
+
+\section{Architecture}
+Le programme est découpé en couches. Le calcul ne dépend pas de l'affichage. On peut donc utiliser les mêmes fonctions dans l'application, dans les expériences et dans les tests.
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[font=\small,b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,minimum height=13mm,text width=36mm,inner sep=4pt},o/.style={b,draw=orange,fill=orange!12},fl/.style={-{Stealth[length=2.4mm]},draw=gris,thick}]
+\node[o](app)at(0,0){\texttt{app.py}\\application};
+\node[o](exp)at(5,0){\texttt{scripts/}\\expériences et figures};
+\node[o](tes)at(10,0){\texttt{tests/}\\tests automatiques};
+\node[b](don)at(-1,-3){\texttt{donnees.py}\\images, calibration};
+\node[b](ste)at(3.3,-3){\texttt{stereo.py}\\quatre méthodes};
+\node[b](etu)at(7.6,-3){\texttt{etudes.py}\\coûts, chemins, synthèse};
+\node[b](geo)at(11.9,-3){\texttt{geometrie.py}\\mètres, points 3D};
+\node[b,text width=120mm,minimum height=9mm,draw=gris,fill=white](bib)at(5.45,-5.2){NumPy \quad OpenCV \quad Matplotlib \quad Streamlit \quad Plotly};
+\draw[gris,dashed,rounded corners](-3.2,-3.95)rectangle(14.1,-2.05);\node[gris,anchor=east]at(14.1,-1.75){Module \texttt{vision3d}};
+\foreach \i in {app,exp,tes}{\draw[fl](\i)--(\i|-0,-2.05);}
+\draw[fl](5.45,-3.95)--(bib);
+\end{tikzpicture}}
+\caption{Architecture en couches. Les flèches signifient « utilise ».}\label{fig:archi}\end{figure}
+
+\section{Le trajet des données}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=5.5mm,b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,font=\footnotesize,text width=24mm,minimum height=19mm,inner sep=3pt},fl/.style={-{Stealth[length=2.4mm]},draw=gris,thick}]
+\node[b](a){\textbf{Images}\\$500\times741\times3$\\entiers 0 à 255};
+\node[b,right=of a](c){\textbf{Volume de coût}\\$64\times500\times741$\\réels};
+\node[b,right=of c](d){\textbf{Disparité}\\$500\times741$\\pixels};
+\node[b,right=of d](e){\textbf{Profondeur}\\$500\times741$\\mètres};
+\node[b,right=of e](f){\textbf{Nuage}\\$N\times3$ positions\\$N\times3$ couleurs};
+\foreach \i/\j in {a/c,c/d,d/e,e/f}{\draw[fl](\i)--(\j);}
+\end{tikzpicture}
+\caption{Taille et type des données à chaque étape de notre méthode.}\label{fig:flux}\end{figure}
+Le \textbf{volume de coût} est l'objet central. Il contient une note pour chaque pixel et chaque décalage testé, soit $64\times500\times741\approx23{,}7$~millions de valeurs. En réels de 4~octets, il occupe environ 95~Mo.
+
+Une convention simple est utilisée partout : un pixel sans réponse vaut \texttt{NaN}, c'est-à-dire « pas un nombre ». Un zéro serait dangereux, car il pourrait être pris pour une vraie disparité.
+
+\section{Choix techniques}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+Outil & \textbf{Rôle} & \textbf{Raison du choix}\\\midrule
+Python 3.12 & Langage & Lisible, très utilisé en vision\\
+NumPy & Calcul sur les tableaux & Une opération traite toute l'image d'un coup\\
+OpenCV 5 & Méthodes de référence & Bibliothèque standard, avec le module \texttt{ximgproc} pour WLS\\
+Matplotlib & Figures du rapport & Export en PDF net\\
+Streamlit & Application & Interface web écrite en Python\\
+Plotly & Cartes et scène 3D & Rotation et lecture des valeurs à la souris\\
+pytest & Tests & Simple et répandu\\\bottomrule
+\end{tabularx}
+\caption{Outils utilisés.}\end{table}
+
+\section{La scène étudiée}
+La scène \emph{Motorcycle} vient du jeu Middlebury 2014~\cite{middlebury}. Nous utilisons la version réduite fournie par la bibliothèque scikit-image. Elle montre une moto dans un garage, avec un banc, une porte et des étagères.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{scene}
+\caption{Les deux images et la profondeur de référence. En blanc : pas de référence.}\label{fig:scene}\end{figure}
+Elle est intéressante, car elle réunit des situations faciles et difficiles : un moteur très détaillé, une porte blanche unie, un sol gris, des rayons de roue très fins et des objets qui en cachent d'autres.
+\begin{figure}[H]\centering\includegraphics[width=.95\textwidth]{etu_histogrammes}
+\caption{Répartition des disparités et des profondeurs de référence.}\label{fig:histo}\end{figure}
+La référence couvre \PartConnue\,\% de l'image. Les disparités vont de \DMin{} à \DMax~pixels, et les profondeurs de \ZMin{} à \ZMax~m. La figure~\ref{fig:histo} montre plusieurs groupes : le plus proche est celui de la moto et du sol devant elle, les autres viennent des meubles et du mur. Ces valeurs justifient de chercher jusqu'à 64~pixels.
+
+\section{Bilan du chapitre}
+Le système sépare le calcul, la géométrie et l'affichage. La scène choisie contient des difficultés variées et une référence dense. Nous pouvons maintenant construire la première méthode.

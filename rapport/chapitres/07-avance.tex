@@ -1,0 +1,134 @@
+\chapter{Des méthodes plus évoluées}\label{ch:avance}
+\section{StereoBM : la même idée, optimisée}
+StereoBM, dans OpenCV, compare aussi des blocs avec une somme de différences absolues. Trois points la distinguent de notre version :
+\begin{itemize}
+\item les images sont d'abord \textbf{filtrées} pour ne garder que les variations horizontales, ce qui réduit l'effet de la lumière ;
+\item les zones trop lisses ou ambiguës sont \textbf{rejetées} au lieu de recevoir une réponse au hasard ;
+\item le code est écrit en C++ et utilise les instructions rapides du processeur.
+\end{itemize}
+
+\section{SGBM : les voisins participent}
+Sur une porte blanche, un pixel seul ne peut pas décider. Mais ses voisins, au bord de la porte, ont une bonne réponse. SGBM transmet cette information. Il cherche une carte $D$ qui minimise :
+\begin{equation}
+E(D)=\sum_p \Bigl(\underbrace{C(p,D_p)}_{\text{ressemblance}}+\sum_{q\in N_p} P_1\,\bigl[\,|D_p-D_q|=1\,\bigr]+\sum_{q\in N_p} P_2\,\bigl[\,|D_p-D_q|>1\,\bigr]\Bigr).\label{eq:energie}
+\end{equation}
+Les crochets valent 1 si la condition est vraie, et 0 sinon. L'équation se lit ainsi :
+\begin{itemize}
+\item chaque pixel préfère le décalage qui ressemble le plus ;
+\item un petit changement d'un pixel entre voisins coûte $P_1$. Cette pénalité est faible, pour accepter les surfaces inclinées comme le sol ;
+\item un grand saut coûte $P_2$. Cette pénalité est plus forte, pour éviter les erreurs isolées, mais elle reste acceptable au bord d'un objet.
+\end{itemize}
+
+\subsection{L'effet des pénalités}
+Nous avons fait varier $P_1$ et $P_2$. Dans OpenCV, ils sont proportionnels à la surface de la fenêtre : $P_1=k_1\times3w^2$ et $P_2=k_2\times3w^2$.
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrrr}\toprule
+$k_1$ & $k_2$ & Densité (\%) & Erreur moy. (px) & Rép. fausses (\%) & Faux ou vides (\%)\\\midrule
+\lignes{etu_sgbm}\bottomrule
+\end{tabular}
+\caption{Influence des pénalités de SGBM, avec une fenêtre de 5.}\label{tab:sgbm}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_sgbm}
+\caption{SGBM sans pénalité, avec des pénalités faibles, puis avec les valeurs retenues.}\label{fig:sgbm}\end{figure}
+Sans pénalité, \SgbmSans\,\% des pixels sont faux ou vides. Avec les valeurs retenues, 8 et 32, ce taux descend à \SgbmTotal\,\%. Doubler encore les pénalités gagne très peu et augmente l'erreur moyenne : la carte devient trop lisse. Nous gardons 8 et 32, valeurs utilisées dans l'exemple officiel d'OpenCV~\cite{opencv}.
+
+\section{Le filtre WLS : compléter la carte}
+SGBM laisse des trous. Le filtre WLS les remplit en s'aidant de la photo. Il part d'une idée simple : \textbf{si deux pixels voisins ont la même couleur, ils appartiennent probablement au même objet}, donc à la même profondeur. Il cherche une carte $u$ qui minimise :
+\begin{equation}
+\sum_p m_p\,(u_p-D_p)^2+\lambda\sum_{(p,q)} w_{pq}\,(u_p-u_q)^2 .
+\end{equation}
+Le premier terme demande de rester proche de la carte $D$ là où elle est fiable ; $m_p$ est la confiance. Le second demande que les voisins se ressemblent. Le poids $w_{pq}$ est grand si les couleurs sont proches et presque nul à travers un contour. Le paramètre $\lambda$ règle la force du lissage, et $\sigma$ la sensibilité aux contours.
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrr}\toprule
+$\lambda$ & $\sigma=0{,}5$ & $\sigma=1{,}0$ & $\sigma=1{,}5$ & $\sigma=3{,}0$\\\midrule
+\lignes{etu_wls}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) selon les réglages du filtre WLS.}\label{tab:wls}\end{table}
+Les réglages courants $\lambda=8\,000$ et $\sigma=1{,}5$ donnent \WlsTotal\,\%. D'autres valeurs descendent à 8,0\,\%. Nous avons gardé les valeurs courantes : choisir le meilleur score sur la seule image de test reviendrait à adapter la méthode à cette image. Le tableau montre aussi un danger. Avec un lissage fort et une grande valeur de $\sigma$, l'erreur dépasse 20\,\%, car les objets se mélangent au fond.
+
+\section{Notre seconde méthode : census et chemins}\label{sec:chemins}
+Comprendre SGBM est une chose, le programmer en est une autre. Nous avons donc écrit une seconde méthode, qui reprend les deux idées fortes de la littérature : un coût résistant à la lumière et la participation des voisins.
+
+\subsection{Le coût census}
+Chaque pixel est remplacé par un code binaire. Pour chaque voisin, on écrit 1 s'il est plus sombre que le centre, et 0 sinon.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,c/.style={draw=gris,minimum size=9mm,inner sep=0}]
+\foreach \val/\x/\y in {52/0/0,60/1/0,71/2/0,48/0/1,80/2/1,40/0/2,49/1/2,90/2/2}{\node[c]at(\x*.9,-\y*.9){\val};}
+\node[c,fill=orange!35]at(.9,-.9){\textbf{55}};
+\draw[-{Stealth},thick,gris](2.7,-.9)--(3.9,-.9);
+\begin{scope}[xshift=4.9cm]
+\foreach \val/\x/\y in {1/0/0,0/1/0,0/2/0,1/0/1,0/2/1,1/0/2,1/1/2,0/2/2}{\node[c,fill=bleu!10]at(\x*.9,-\y*.9){\val};}
+\node[c,fill=orange!35]at(.9,-.9){};\end{scope}
+\draw[-{Stealth},thick,gris](7.6,-.9)--(8.8,-.9);
+\node[right,align=left]at(9,-.9){Code : \texttt{1 0 0 1 0 1 1 0}};
+\end{tikzpicture}
+\caption{Transformée census sur un voisinage $3\times3$. Nous utilisons $5\times5$, soit 24 bits.}\label{fig:census}\end{figure}
+La différence entre deux pixels est le \textbf{nombre de bits différents}. Si toute l'image devient plus claire, l'ordre des valeurs ne change pas et le code reste identique. C'est ce qui rend census robuste.
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Transformée census (\texttt{vision3d/etudes.py}).},label=lst:census]
+code = np.zeros((h, l), np.uint32)
+for dy in range(2 * r + 1):
+    for dx in range(2 * r + 1):
+        if dy != r or dx != r:
+            code = (code << 1) | (p[dy : dy + h, dx : dx + l] < a)
+\end{lstlisting}
+
+\subsection{L'agrégation par chemins}
+Minimiser exactement l'équation~\eqref{eq:energie} sur toute l'image est trop long. L'astuce de SGM~\cite{sgm} est de la résoudre le long de lignes droites. Pour une direction $r$, le coût cumulé vaut :
+\begin{equation}
+L_r(p,d)=C(p,d)+\min\begin{cases}L_r(p-r,\,d)\\ L_r(p-r,\,d\pm1)+P_1\\ \min_k L_r(p-r,\,k)+P_2\end{cases}\!-\;\min_k L_r(p-r,\,k).\label{eq:chemin}
+\end{equation}
+On additionne ensuite les coûts de toutes les directions. Chaque pixel reçoit ainsi l'avis de pixels situés de tous les côtés.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\draw[step=.6,gris!40](0,0)grid(5.4,5.4);
+\fill[orange](2.7,2.7)circle(4pt);
+\foreach \a in {0,45,...,315}{\draw[-{Stealth},bleu,thick](2.7,2.7)++(\a:2.5)--++(\a+180:2.2);}
+\node[right,align=left,text width=72mm]at(6.2,2.7){Le pixel orange reçoit l'information de huit directions : deux horizontales, deux verticales et quatre diagonales.\\[2mm] Sur une surface lisse, un avis fiable peut ainsi arriver depuis le bord de l'objet.};
+\end{tikzpicture}
+\caption{Les huit chemins qui arrivent à un pixel.}\label{fig:chemins-schema}\end{figure}
+\textbf{Un exemple.} Prenons trois décalages possibles, 0, 1 et 2, avec $P_1=2$ et $P_2=8$. Le voisin précédent a pour coûts cumulés $(3, 8, 10)$ : il préfère nettement 0. Le pixel courant a pour coûts $(5, 4, 9)$ : seul, il choisirait 1, avec un écart très faible.
+\begin{table}[H]\centering\small
+\begin{tabular}{crlr}\toprule
+$d$ & $C(p,d)$ & Meilleure transition depuis le voisin & $L(p,d)$\\\midrule
+\textbf{0} & 5 & $\min(3,\;8+2,\;3+8)=3$ & $5+3-3=\mathbf{5}$\\
+1 & 4 & $\min(8,\;3+2,\;10+2,\;3+8)=5$ & $4+5-3=6$\\
+2 & 9 & $\min(10,\;8+2,\;3+8)=10$ & $9+10-3=16$\\\bottomrule
+\end{tabular}
+\caption{Calcul d'un pas de chemin. L'avis du voisin fait changer la décision.}\end{table}
+Le pixel choisit maintenant 0, comme son voisin. Si sa propre préférence avait été forte, il l'aurait gardée. C'est exactement le comportement voulu.
+\needspace{11\baselineskip}
+\begin{lstlisting}[caption={Un chemin, traité ligne par ligne pour toute l'image.},label=lst:chemin]
+for y in range(1, len(cout)):
+    avant = s[y - 1]
+    mini = avant.min(1, keepdims=True)
+    choix = np.minimum(avant, mini + p2)
+    choix[:, 1:] = np.minimum(choix[:, 1:], avant[:, :-1] + p1)
+    choix[:, :-1] = np.minimum(choix[:, :-1], avant[:, 1:] + p1)
+    s[y] = cout[y] + choix - mini
+\end{lstlisting}
+Une seule fonction sert pour toutes les directions : il suffit de retourner ou de transposer le tableau avant de l'appeler.
+
+\subsection{Remplir les trous}
+Un point caché est toujours \textbf{derrière} l'objet qui le cache. Quand un trou se trouve entre deux valeurs, nous prenons donc la plus petite disparité, celle du fond.
+
+\subsection{Ce qu'apporte chaque étape}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{lrrrrr}\toprule
+Étapes cumulées & Densité & Erreur moy. & $>0{,}5$ px & Rép. fausses & Faux ou vides\\
+ & (\%) & (px) & ou vide (\%) & (\%) & (\%)\\\midrule
+\lignes{etu_chemins}\bottomrule
+\end{tabular}
+\caption{Effet de chaque étape de notre seconde méthode (fenêtre de 3).}\label{tab:chemins}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{etu_chemins}
+\caption{Census seul, avec huit chemins, puis après médiane et remplissage.}\label{fig:chemins}\end{figure}
+Les chemins sont l'étape décisive : le taux de pixels faux ou vides passe de \CensusSeul{} à \CheminsSans\,\%. Quatre directions suffisent presque (\CheminsQuatre\,\%). Le remplissage descend à \CheminsTotal\,\%, mais il augmente l'erreur moyenne : quand une valeur recopiée est fausse, elle peut l'être de beaucoup. On le voit en noir à gauche de l'image et sous le guidon.
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrr}\toprule
+$P_1$ & $P_2=4$ & $P_2=8$ & $P_2=16$ & $P_2=32$\\\midrule
+\lignes{etu_penalites}\bottomrule
+\end{tabular}
+\caption{Pixels faux ou vides (\%) de notre seconde méthode selon les pénalités.}\label{tab:penalites}\end{table}
+Le tableau~\ref{tab:penalites} est rassurant : entre le meilleur et le moins bon réglage, l'écart est inférieur à deux points. La méthode ne dépend pas d'un réglage magique. Nous retenons $P_1=1$ et $P_2=8$.
+
+\section{Bilan du chapitre}
+Les méthodes avancées ajoutent toutes la même chose : un pixel ne décide plus seul. Notre seconde méthode le confirme. Elle passe en dessous de 11\,\% de pixels faux ou vides, alors que la première dépassait 30\,\%. Le chapitre suivant compare les cinq méthodes dans les mêmes conditions.

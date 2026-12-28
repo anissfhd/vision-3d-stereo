@@ -2,14 +2,14 @@
 
 **Estimation de la profondeur et vision 3D avec deux photos**
 
-Projet *Artificial Vision*, sujet 30 : *Introduction to Depth Estimation and 3D Vision*.
-Réalisé par **Fahdi Aniss**, EMSI, année universitaire 2026-2027.
+Projet de vision artificielle, sujet 30 : *Introduction to Depth Estimation and 3D Vision*.
+Réalisé par **Fahdi Aniss**, encadré par **Dr Ayoub Esswidi**, EMSI, année universitaire 2026-2027.
 
 ![La photo et la carte de profondeur calculée](sorties/simple_carte.png)
 
 | 📄 Rapport | 🎓 Présentation expliquée | 📊 Présentation courte |
 |:---:|:---:|:---:|
-| [Lire le PDF](rapport/rapport.pdf) (17 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (24 diapositives) | [Lire le PDF](presentation/presentation.pdf) (15 diapositives) |
+| [Lire le PDF](rapport/rapport.pdf) (79 pages) | [Lire le PDF](presentation/presentation-simple.pdf) (25 diapositives) | [Lire le PDF](presentation/presentation.pdf) (15 diapositives) |
 
 ## Le projet en bref
 
@@ -81,10 +81,14 @@ python3.12 -m venv .venv
 .venv/bin/python -m streamlit run app.py
 ```
 
+### Une seconde méthode, dans le rapport
+
+Le rapport décrit aussi une méthode plus évoluée, codée pour ce projet (« census + chemins »). Elle descend à **10,9 %** de points faux ou sans réponse, mais elle est plus lente. Il étudie également l'effet du bruit, de la lumière, de l'alignement et de l'écart entre les caméras.
+
 ## Les limites
 
 - Les surfaces lisses et les reflets trompent le programme.
-- Une seule scène réelle a été testée.
+- Une seule scène réelle a été testée, complétée par une scène de synthèse.
 - Les deux photos doivent être bien alignées.
 
 ## Contenu du dépôt
@@ -97,7 +101,7 @@ python3.12 -m venv .venv
 | `scripts/` | recalcul des figures et des chiffres |
 | `sorties/` | images des résultats et scène 3D (`moto.ply`, à ouvrir avec MeshLab ou Blender) |
 | `data/` | les deux photos et les vraies distances |
-| `tests/` | 17 tests automatiques |
+| `tests/` | 25 tests automatiques |
 
 <details>
 <summary>Refaire les résultats</summary>
@@ -106,6 +110,7 @@ Après un premier lancement de l'application :
 
 ```powershell
 .venv\Scripts\python.exe -X utf8 scripts\experiences.py
+.venv\Scripts\python.exe -X utf8 scripts\etudes.py
 .venv\Scripts\python.exe -X utf8 scripts\figures_simples.py
 .venv\Scripts\python.exe -m pytest -q
 ```

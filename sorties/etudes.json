@@ -1,0 +1,67 @@
+{
+ "temps": {
+  "IntegraleMs": "9{,}4",
+  "DirecteMs": "13{,}8",
+  "DirecteGrand": "47",
+  "CheminsMs": "2904"
+ },
+ "regions": {
+  "MedEntier": "0{,}38",
+  "MedParabole": "0{,}26",
+  "MedSgbm": "0{,}17",
+  "CheminsTotal": "10{,}9",
+  "CheminsMae": "2{,}49",
+  "CheminsDensite": "100{,}0",
+  "PartCachee": "8{,}8",
+  "PartLisse": "23{,}7"
+ },
+ "couts": {
+  "NccTotal": "22{,}1",
+  "CensusTotal": "14{,}6",
+  "SsdTotal": "27{,}6",
+  "SadSombre": "76{,}0",
+  "CensusSombre": "14{,}9",
+  "NccSombre": "22{,}5"
+ },
+ "ablation": {
+  "AblBrut": "26{,}4",
+  "AblFinal": "26{,}7",
+  "CensusSeul": "25{,}2",
+  "CheminsSans": "14{,}2",
+  "CheminsQuatre": "14{,}5"
+ },
+ "reglages": {
+  "SgbmSans": "18{,}1",
+  "AligSgbmDemi": "12{,}9",
+  "AligSgbmDeux": "35{,}7",
+  "AligWlsDeux": "27{,}5",
+  "AligSadDeux": "68{,}3",
+  "NbSadGrand": "31{,}4",
+  "NbSgbmGrand": "12{,}5",
+  "NbSgbmPetit": "62{,}8",
+  "PartTrente": "55"
+ },
+ "synthese": {
+  "SynSad": "10{,}4",
+  "SynBm": "13{,}0",
+  "SynSgbm": "8{,}8",
+  "SynWls": "2{,}8",
+  "SynChemins": "5{,}8",
+  "BaseErrPetite": "6{,}5",
+  "BaseErrGrande": "0{,}3",
+  "BaseCachePetite": "2{,}0",
+  "BaseCacheGrande": "24{,}7",
+  "ContrasteZero": "89{,}2",
+  "ContrasteDix": "17{,}7",
+  "ContrasteDixSad": "27{,}9",
+  "ContrasteCent": "1{,}0"
+ },
+ "geometrie": {
+  "ProfilDec": "40",
+  "ProfilY": "404",
+  "ProfilX": "140",
+  "DMin": "7{,}2",
+  "DMax": "59{,}9",
+  "PartConnue": "92{,}7"
+ }
+}

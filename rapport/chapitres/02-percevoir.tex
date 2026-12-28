@@ -1,0 +1,79 @@
+\chapter{Percevoir la profondeur}\label{ch:percevoir}
+\section{Pourquoi une photo est plate}
+Une photo est une projection. Tous les points situés sur un même rayon lumineux arrivent au même endroit de l'image. La figure~\ref{fig:ambigu} montre la conséquence : un petit objet proche et un grand objet lointain peuvent occuper exactement la même place.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\fill[nuit](0,0)circle(3pt);\node[below]at(0,-.15){Caméra};
+\draw[gris,dashed](0,0)--(9.2,1.84);\draw[gris,dashed](0,0)--(9.2,-1.84);
+\draw[gris,thick](1.5,-.7)--(1.5,.7);\node[above]at(1.5,.7){Image};
+\draw[line width=4pt,orange](4,-.8)--(4,.8);\node[below,align=center]at(4,-.95){Petit objet proche};
+\draw[line width=4pt,bleu](8.5,-1.7)--(8.5,1.7);\node[right,align=left]at(8.7,0){Grand objet\\ lointain};
+\end{tikzpicture}
+\caption{Deux objets de tailles différentes donnent la même image. La distance est perdue.}\label{fig:ambigu}\end{figure}
+Mathématiquement, trois coordonnées $(X,Y,Z)$ deviennent deux coordonnées $(x,y)$. Une information a disparu. Aucun calcul sur une seule image ne peut la retrouver avec certitude, sauf si l'on ajoute une connaissance extérieure, par exemple la taille normale de l'objet.
+
+\section{Les indices présents dans une seule image}
+Nous arrivons pourtant à juger des distances sur une photo. Le cerveau utilise des indices appris par l'expérience. On les appelle \textbf{indices monoculaires}, car un seul œil suffit.
+\begin{figure}[H]\centering\resizebox{\textwidth}{!}{\schemaIndices}
+\caption{Quatre indices de profondeur. Les trois premiers existent dans une seule image, le dernier demande deux points de vue.}\label{fig:indices}\end{figure}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+Indice & \textbf{Ce que l'on observe} & \textbf{Ce qui peut tromper}\\\midrule
+Perspective & Des lignes parallèles se rapprochent au loin, comme les rails d'un train & Un dessin en trompe-l'œil\\
+Taille relative & Un même objet paraît plus petit quand il s'éloigne & Un jouet qui ressemble à une vraie voiture\\
+Occultation & L'objet qui en cache un autre est devant lui & Ne dit pas de combien il est devant\\
+Texture & Le grain d'une surface devient plus fin avec la distance & Une surface dont le motif change\\
+Ombres & Les ombres indiquent le relief et le contact avec le sol & Une lumière inhabituelle\\
+Brume & Les montagnes lointaines sont pâles et bleutées & Le brouillard ou la pollution\\
+Flou & Un objet hors de la zone de netteté est flou & Trop loin ou trop près : on ne sait pas\\\bottomrule
+\end{tabularx}
+\caption{Principaux indices monoculaires et leurs pièges.}\label{tab:indices}\end{table}
+Tous ces indices ont un point commun : ils demandent de \textbf{connaître} le monde. Ils donnent surtout un ordre, plus proche ou plus loin, et rarement une distance en mètres.
+
+\section{Les indices qui demandent plusieurs vues}
+\subsection{La vision avec deux yeux}
+Nos yeux sont séparés d'environ 6,5~cm. Ils voient donc deux images légèrement différentes. Une expérience simple le montre :
+\begin{enumerate}
+\item tendre un pouce devant soi et fermer l'œil gauche, puis l'œil droit ;
+\item le pouce semble sauter de côté par rapport au fond ;
+\item en rapprochant le pouce, le saut devient plus grand.
+\end{enumerate}
+Ce saut s'appelle la \textbf{disparité}. Charles Wheatstone l'a étudié dès 1838 avec son stéréoscope, un appareil qui présente un dessin différent à chaque œil~\cite{wheatstone}. Le relief apparaît alors que les dessins sont plats.
+
+\subsection{Le mouvement}
+Le même effet existe avec un seul œil qui se déplace. Par la fenêtre d'un train, les poteaux proches défilent vite et les collines lointaines semblent immobiles. C'est la \textbf{parallaxe de mouvement}. Elle repose sur la même géométrie que la vision stéréo : deux positions, deux images, un décalage.
+
+\subsection{Une image à regarder en relief}
+La figure~\ref{fig:anaglyphe} superpose nos deux photos. Le rouge vient de l'image gauche, le vert et le bleu de l'image droite. Avec des lunettes rouge et cyan, chaque œil reçoit sa propre image et la moto apparaît en relief. Même sans lunettes, on voit les franges colorées : elles sont larges sur la moto, qui est proche, et fines sur le fond.
+\begin{figure}[H]\centering\includegraphics[width=.6\textwidth]{anaglyphe}
+\caption{Anaglyphe de la scène étudiée. L'écart entre les contours rouges et cyan est la disparité.}\label{fig:anaglyphe}\end{figure}
+
+\section{La preuve par les points aléatoires}\label{sec:julesz}
+On pourrait croire que le cerveau reconnaît d'abord les objets dans chaque image, puis compare leur position. En 1960, Béla Julesz a montré que ce n'est pas nécessaire~\cite{julesz}. Il a créé deux images faites de points au hasard, sans aucun objet reconnaissable. Pourtant, avec les deux, une forme apparaît en relief.
+
+Nous avons refait cette expérience. Le programme procède ainsi :
+\begin{enumerate}
+\item il dessine un mot dans un masque invisible ;
+\item il remplit l'image droite de points noirs et blancs tirés au hasard ;
+\item pour l'image gauche, il recopie ces points en les décalant de 12~pixels à l'intérieur du mot et de 4~pixels ailleurs.
+\end{enumerate}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{julesz}
+\caption{Stéréogramme créé par notre programme. Aucune des deux premières images ne contient le mot de façon visible. La comparaison des deux le révèle.}\label{fig:julesz}\end{figure}
+Le décalage retrouvé est juste, à un pixel près, pour \Julesz\,\% des pixels. Cette expérience est importante pour la suite. Elle prouve que \textbf{la comparaison de deux images suffit} pour obtenir une profondeur, sans reconnaître les objets. C'est ce qui rend le problème accessible à un programme simple.
+
+\section{Les technologies de mesure de la distance}
+La vision stéréo n'est pas la seule façon de mesurer une distance. Le tableau~\ref{tab:techno} compare les principales familles.
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+Technique & \textbf{Principe} & \textbf{Avantages} & \textbf{Limites}\\\midrule
+Stéréo passive & Comparer deux images ordinaires & Caméras simples, image en couleur, fonctionne en plein soleil & Échoue sur les surfaces lisses, demande un calcul\\
+Lumière structurée & Projeter un motif connu et observer sa déformation & Précise de près, marche sur un mur uni & Gênée par le soleil, portée courte\\
+Temps de vol & Mesurer le temps d'aller-retour d'une lumière émise & Mesure directe, peu de calcul & Résolution souvent plus faible, reflets\\
+LiDAR & Balayer la scène avec un laser & Grande portée, bonne précision & Coût, points espacés, pas de couleur\\
+Une seule image & Un réseau de neurones apprend les indices monoculaires & Une seule caméra suffit & Distance souvent relative, peut se tromper sur une scène inhabituelle\\\bottomrule
+\end{tabularx}
+\caption{Comparaison des techniques de mesure de la profondeur.}\label{tab:techno}\end{table}
+Nous avons choisi la stéréo passive pour trois raisons. Elle répond directement au sujet. Elle repose sur une géométrie que l'on peut expliquer et vérifier. Enfin, elle ne demande aucun matériel particulier : deux images suffisent.
+
+\section{Bilan du chapitre}
+Une photo seule ne contient pas la distance. Les indices monoculaires donnent une idée, à condition de connaître la scène. Avec deux vues, le décalage entre les images fournit une information purement géométrique. Le chapitre suivant le transforme en mètres.

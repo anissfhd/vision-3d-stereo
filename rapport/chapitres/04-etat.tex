@@ -1,0 +1,83 @@
+\chapter{État de l'art}\label{ch:etat}
+\section{Une question étudiée depuis longtemps}
+La mise en correspondance de deux images est l'un des plus anciens problèmes de la vision par ordinateur. En 1976, Marr et Poggio proposent déjà un calcul inspiré du cerveau, fondé sur deux règles~\cite{marr} :
+\begin{itemize}
+\item \textbf{unicité} : un point d'une image a au plus un correspondant dans l'autre ;
+\item \textbf{continuité} : la profondeur varie doucement presque partout, sauf au bord des objets.
+\end{itemize}
+Ces deux règles sont encore présentes dans la plupart des méthodes, y compris les nôtres.
+
+\section{Les quatre étapes d'une méthode stéréo}
+En 2002, Scharstein et Szeliski ont proposé une description commune à presque toutes les méthodes~\cite{taxonomie}. Elle découpe le calcul en quatre étapes.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=5mm,b/.style={draw=bleu,fill=clair,rounded corners=3pt,align=center,font=\small,text width=30mm,minimum height=22mm,inner sep=4pt},fl/.style={-{Stealth[length=2.4mm]},draw=gris,thick}]
+\node[b](a){\textbf{1. Coût}\\[1mm]Mesurer la différence entre deux pixels};
+\node[b,right=of a](c){\textbf{2. Agrégation}\\[1mm]Réunir l'avis des pixels voisins};
+\node[b,right=of c](d){\textbf{3. Choix}\\[1mm]Garder le meilleur décalage};
+\node[b,right=of d](e){\textbf{4. Affinage}\\[1mm]Corriger et préciser le résultat};
+\foreach \i/\j in {a/c,c/d,d/e}{\draw[fl](\i)--(\j);}
+\end{tikzpicture}
+\caption{Les quatre étapes communes, d'après Scharstein et Szeliski.}\label{fig:etapes}\end{figure}
+Nous utiliserons ce découpage pour présenter toutes les méthodes du rapport. Il permet de voir ce qui change réellement de l'une à l'autre.
+
+\section{Mesurer la ressemblance de deux pixels}
+\begin{itemize}
+\item La \textbf{différence absolue} compare directement les niveaux de gris. Elle est simple et rapide, mais elle suppose que les deux caméras voient la même luminosité.
+\item La \textbf{différence au carré} pénalise davantage les grands écarts.
+\item La \textbf{corrélation normalisée} compare les variations autour de la moyenne. Un changement de lumière ne la perturbe presque pas.
+\item La \textbf{transformée census}~\cite{census} ne garde que l'ordre des valeurs : chaque voisin est-il plus sombre que le centre ? Elle résiste bien aux changements de lumière et aux valeurs aberrantes.
+\item Birchfield et Tomasi~\cite{birchfield} ont proposé un coût qui tolère un décalage inférieur au pixel. OpenCV l'utilise dans SGBM.
+\end{itemize}
+Hirschmüller et Scharstein ont comparé ces coûts sur des images dont la lumière change~\cite{couts}. Census y obtient de bons résultats. Nous retrouverons ce comportement avec nos propres mesures au chapitre~\ref{ch:robustesse}.
+
+\section{Méthodes locales, globales et semi-globales}
+\subsection{Les méthodes locales}
+Chaque pixel décide seul, en regardant une petite fenêtre autour de lui. Ces méthodes sont rapides et faciles à programmer. Elles échouent quand la fenêtre ne contient pas assez de détails. Notre première méthode et StereoBM appartiennent à cette famille.
+
+\subsection{Les méthodes globales}
+Elles cherchent la carte complète qui minimise une énergie :
+\begin{equation}
+E(D) = E_{\text{ressemblance}}(D) + E_{\text{régularité}}(D).
+\end{equation}
+Le premier terme demande que les pixels se ressemblent. Le second demande que les voisins aient des profondeurs proches. Ces méthodes donnent de bonnes cartes, par exemple avec les coupes de graphes~\cite{boykov}. En contrepartie, elles demandent beaucoup de calcul.
+
+\subsection{Le compromis semi-global}
+Hirschmüller propose en 2008 une solution intermédiaire, appelée \textbf{SGM}~\cite{sgm}. Au lieu de résoudre le problème sur toute l'image, on le résout exactement le long de plusieurs lignes droites, puis on additionne les résultats. La qualité est proche d'une méthode globale, avec un temps raisonnable. OpenCV en propose une variante, \textbf{SGBM}. Nous en avons aussi programmé une version, présentée au chapitre~\ref{ch:avance}.
+
+\section{Les filtres d'affinage}
+Une carte de disparité contient toujours des trous et des erreurs isolées. Plusieurs traitements existent :
+\begin{itemize}
+\item la \textbf{vérification gauche-droite}, qui supprime les réponses incohérentes ;
+\item le \textbf{filtre médian}, qui efface les points isolés ;
+\item les filtres \textbf{guidés par l'image}, qui lissent la carte sans traverser les contours visibles. Le filtre WLS rapide~\cite{fgs} en fait partie.
+\end{itemize}
+
+\section{Les réseaux de neurones}
+Depuis une dizaine d'années, des réseaux apprennent à calculer la disparité sur de nombreux exemples. DispNet~\cite{dispnet} l'a montré à partir d'images de synthèse. PSMNet~\cite{psmnet} construit un volume de coût appris. RAFT-Stereo~\cite{raft} améliore sa réponse par étapes successives. Ces méthodes dépassent les approches classiques sur beaucoup de scènes difficiles, notamment les surfaces lisses.
+
+D'autres réseaux travaillent avec \textbf{une seule image}. MiDaS~\cite{midas} mélange plusieurs jeux de données pour bien se comporter sur des scènes variées. Il apprend les indices monoculaires du chapitre~\ref{ch:percevoir}. Sa profondeur est relative : elle indique qui est devant, sans donner de mètres.
+
+\section{Les jeux de données}
+Pour comparer des méthodes, il faut des images dont la vraie profondeur est connue.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+Jeu & \textbf{Contenu} & \textbf{Vérité terrain}\\\midrule
+Middlebury 2014 & Scènes d'intérieur en haute résolution & Lumière structurée, très dense~\cite{middlebury}\\
+KITTI & Rues filmées depuis une voiture & LiDAR, points espacés~\cite{kitti}\\
+SceneFlow & Scènes de synthèse, très nombreuses & Exacte, calculée~\cite{dispnet}\\\bottomrule
+\end{tabularx}
+\caption{Trois jeux de données connus en stéréo.}\end{table}
+Nous utilisons une scène de Middlebury et, pour contrôler chaque paramètre, une scène de synthèse que nous avons programmée.
+
+\section{Position de notre projet}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{27mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{25mm}}\toprule
+Méthode & \textbf{Coût} & \textbf{Agrégation} & \textbf{Affinage} & \textbf{Origine}\\\midrule
+SAD maison & Différence absolue & Fenêtre carrée & Parabole, gauche-droite & Notre code\\
+Census + chemins & Census $5\times5$ & 8 directions & Parabole, gauche-droite, médiane, trous & Notre code\\
+StereoBM & Différence absolue après filtrage & Fenêtre carrée & Tests de fiabilité & OpenCV\\
+SGBM & Birchfield-Tomasi & Fenêtre et 3 directions & Parabole, gauche-droite, taches & OpenCV\\
+SGBM + WLS & Comme SGBM & Comme SGBM & Filtre guidé par l'image & OpenCV\\\bottomrule
+\end{tabularx}
+\caption{Les cinq méthodes étudiées, selon les quatre étapes.}\label{tab:position}\end{table}
+Nous n'utilisons pas de réseau de neurones. Le but est de comprendre et d'expliquer chaque étape, ce qui est plus facile avec des méthodes dont toutes les règles sont écrites. Les réseaux restent une suite naturelle du projet.

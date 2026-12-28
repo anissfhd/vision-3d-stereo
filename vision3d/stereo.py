@@ -40,27 +40,33 @@ def volume_cout(gauche, droite, nb_disp, w):
     return cout
 
 
-def disparite_sad(gauche, droite, nb_disp=64, w=9, coherence=True):
-    """Block matching SAD : le décalage le moins coûteux gagne."""
-    cout = volume_cout(gauche, droite, nb_disp, w)
+def choisir(cout, sous_pixel=True, coherence=True):
+    """Le décalage le moins coûteux gagne, puis affinage et vérification."""
     n, h, l = cout.shape
     meilleur = cout.argmin(0)
     y, x = np.mgrid[:h, :l]
-    # Précision sous le pixel : sommet de la parabole passant par 3 coûts.
-    m = np.clip(meilleur, 1, n - 2)
-    a, b, c = cout[m - 1, y, x], cout[m, y, x], cout[m + 1, y, x]
-    courbure = a - 2 * b + c
-    delta = np.where(courbure > 1e-6, 0.5 * (a - c) / np.maximum(courbure, 1e-6), 0)
-    disp = np.where(m == meilleur, m + np.clip(delta, -0.5, 0.5), meilleur).astype(np.float32)
+    disp = meilleur.astype(np.float32)
+    if sous_pixel:
+        # Sommet de la parabole passant par les 3 coûts autour du minimum.
+        m = np.clip(meilleur, 1, n - 2)
+        a, b, c = cout[m - 1, y, x], cout[m, y, x], cout[m + 1, y, x]
+        courbure = a - 2 * b + c
+        delta = np.where(courbure > 1e-6, 0.5 * (a - c) / np.maximum(courbure, 1e-6), 0)
+        disp = np.where(m == meilleur, m + np.clip(delta, -0.5, 0.5), meilleur).astype(np.float32)
     if coherence:
         # Vérification gauche-droite : on refait la recherche depuis l'image droite.
-        cout_d = np.full_like(cout, 255.0)
+        cout_d = np.full_like(cout, cout.max() + 1)
         for k in range(n):
             cout_d[k, :, : l - k] = cout[k, :, k:]
         disp_d = cout_d.argmin(0)
         xd = np.clip(x - meilleur, 0, l - 1)
         disp[np.abs(disp_d[y, xd] - meilleur) > 1] = np.nan
     return disp
+
+
+def disparite_sad(gauche, droite, nb_disp=64, w=9, coherence=True):
+    """Comparaison de blocs avec la somme des différences absolues (SAD)."""
+    return choisir(volume_cout(gauche, droite, nb_disp, w), coherence=coherence)
 
 
 def _avec_marge(gauche, droite, nb_disp):

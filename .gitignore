@@ -9,6 +9,8 @@ __pycache__/
 *.out
 *.snm
 *.toc
+*.lof
+*.lot
 *.vrb
 *.fls
 *.fdb_latexmk

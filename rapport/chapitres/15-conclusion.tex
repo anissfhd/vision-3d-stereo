@@ -1,0 +1,10 @@
+\chapter*{Conclusion générale}\addcontentsline{toc}{chapter}{Conclusion générale}\markboth{Conclusion générale}{}
+Ce projet partait d'une question simple : comment retrouver la distance des objets à partir de photos plates ? La réponse tient en une phrase. \textbf{Entre deux photos prises côte à côte, un objet proche se décale plus qu'un objet lointain, et ce décalage donne la distance.}
+
+La géométrie se résume à une formule, $Z=fB/d$. La vraie difficulté est de reconnaître le même point dans les deux images. Nous avons abordé ce problème progressivement. Une première méthode, qui compare de petits carrés, retrouve la forme générale mais rate \SadTotal\,\% des pixels. Une seconde, fondée sur le codage census et l'accord entre voisins, descend à \CheminsTotal\,\%. La meilleure combinaison d'OpenCV atteint \WlsTotal\,\%.
+
+Les mesures confirment la théorie : l'erreur augmente avec le carré de la distance. Elles montrent aussi où se trouvent les limites. Les zones lisses peuvent être corrigées par une bonne méthode. Les zones cachées, non : l'information n'y existe pas.
+
+Le résultat final est une scène de \NbPoints{} points, que l'on peut tourner et mesurer dans une application. La vérification de la moto nous a appris une dernière chose. Un programme peut être juste par rapport à ses données et donner malgré tout une distance qui ne correspond pas à la réalité. \textbf{Mesurer, c'est aussi savoir douter de ses mesures.}
+
+La suite naturelle est de travailler avec nos propres photos, puis de comparer cette approche géométrique aux réseaux de neurones récents.

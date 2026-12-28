@@ -1,0 +1,104 @@
+\appendix
+\chapter{Guide d'utilisation}\label{an:guide}
+\section{Installation}
+\begin{enumerate}
+\item Installer Python 3.12.
+\item Télécharger le projet et extraire le dossier.
+\item Double-cliquer sur \fichier{LANCER_DEMO.bat}.
+\end{enumerate}
+Au premier lancement, les bibliothèques sont téléchargées : une connexion internet est nécessaire. Ensuite, tout fonctionne hors ligne.
+
+\section{Utilisation}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Pour\dots} & \textbf{Il faut\dots}\\\midrule
+Changer de méthode & Choisir dans la liste, à gauche\\
+Lire une distance & Passer la souris sur la carte, onglet 2\\
+Voir les erreurs & Choisir « Carte des erreurs », onglet 2\\
+Tourner la scène & Garder le bouton de la souris appuyé, onglet 3\\
+Isoler la moto & Réduire « Masquer ce qui est plus loin que », onglet 3\\
+Mesurer & Déplacer les points A et B, onglet 4\\
+Cacher un mot & Taper le mot, puis « Révéler le mot », onglet 5\\
+Essayer d'autres images & Charger la gauche et la droite, onglet 6\\
+Arrêter & Fermer la fenêtre noire\\\bottomrule
+\end{tabularx}
+\caption{Actions principales.}\end{table}
+
+\section{En cas de problème}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Observation} & \textbf{Solution}\\\midrule
+La page indique une erreur de connexion au démarrage & Attendre quelques secondes, puis actualiser\\
+Le navigateur ne s'ouvre pas & Ouvrir l'adresse \texttt{http://127.0.0.1:8530}\\
+Message « Python 3.12 est absent » & Installer Python 3.12, puis relancer\\
+Le port est déjà utilisé & Fermer l'autre fenêtre noire de l'application\\
+Les images chargées donnent une mauvaise carte & Vérifier l'ordre gauche et droite, et l'alignement\\\bottomrule
+\end{tabularx}
+\caption{Problèmes courants.}\end{table}
+
+\chapter{Démonstrations}
+\section{Le sommet de la parabole}
+On cherche la parabole $g(t)=\alpha t^2+\beta t+\gamma$ telle que $g(-1)=a$, $g(0)=b$ et $g(1)=c$. La deuxième condition donne $\gamma=b$. En additionnant et en soustrayant les deux autres :
+\[
+\alpha=\frac{a+c}{2}-b,\qquad \beta=\frac{c-a}{2}.
+\]
+Le sommet vérifie $g'(t)=2\alpha t+\beta=0$, donc
+\[
+t=-\frac{\beta}{2\alpha}=\frac{a-c}{2\,(a-2b+c)},
+\]
+ce qui est l'équation~\eqref{eq:parabole}. Comme $b$ est le minimum, $a\ge b$ et $c\ge b$. On en déduit $|t|\le\frac12$ : la correction ne dépasse jamais un demi-pixel.
+
+\section{La profondeur avec des centres décalés}
+Soit $c_G$ le centre de l'image gauche et $c_D$ celui de l'image droite. Alors
+\[
+x_G=\frac{fX}{Z}+c_G,\qquad x_D=\frac{f(X-B)}{Z}+c_D .
+\]
+La disparité mesurée vaut $d=x_G-x_D=fB/Z-(c_D-c_G)$. En posant $\delta=c_D-c_G$, on obtient $Z=fB/(d+\delta)$.
+
+\section{L'effet d'une erreur de base ou de décalage}
+Si la base vaut $B(1+\varepsilon)$ au lieu de $B$, alors $Z'=fB(1+\varepsilon)/(d+\delta)=(1+\varepsilon)Z$. Comme $X$ et $Y$ sont proportionnels à $Z$, toute la scène est agrandie du même facteur. \textbf{Les angles ne changent pas.}
+
+Si $\delta$ est faux de $\varepsilon$, alors $Z'\approx Z-\varepsilon Z^2/(fB)$. La correction dépend de $Z^2$ : les points éloignés bougent plus que les points proches, et \textbf{les angles changent}. C'est ce qui permet de distinguer les deux erreurs au chapitre~\ref{ch:3d}.
+
+\chapter{Glossaire}
+\begin{longtable}{@{}>{\bfseries\raggedright\arraybackslash}p{40mm}>{\raggedright\arraybackslash}p{114mm}@{}}
+Agrégation & Réunir l'information de plusieurs pixels voisins avant de décider.\\
+Base & Écart entre les deux caméras.\\
+Bruit & Variation aléatoire des valeurs d'une image.\\
+Calibration & Mesure des paramètres d'une caméra : focale, centre, distorsion, position.\\
+Carte de profondeur & Image dans laquelle chaque valeur est une distance.\\
+Census & Code binaire qui décrit l'ordre des valeurs autour d'un pixel.\\
+Coût & Note de différence entre deux pixels ou deux fenêtres. Petit coût : bonne ressemblance.\\
+Densité & Part des pixels pour lesquels une méthode donne une réponse.\\
+Disparité & Décalage horizontal d'un point entre l'image gauche et l'image droite.\\
+Fenêtre & Petit carré de pixels utilisé pour comparer.\\
+Focale & Distance entre le centre optique et le plan image, exprimée ici en pixels.\\
+Image intégrale & Tableau de sommes cumulées qui accélère le calcul des moyennes.\\
+Ligne épipolaire & Ligne d'une image sur laquelle se trouve forcément le correspondant d'un point de l'autre image.\\
+Médiane & Valeur qui partage une série en deux moitiés égales.\\
+Nuage de points & Ensemble de points placés dans l'espace, avec une couleur.\\
+Occultation & Situation où un objet en cache un autre.\\
+Pénalité & Coût ajouté quand deux voisins ont des disparités différentes.\\
+Pixel & Plus petit élément d'une image.\\
+Profondeur & Distance mesurée le long de l'axe de la caméra.\\
+RANSAC & Méthode qui trouve un modèle, par exemple un plan, malgré des points faux.\\
+Rectification & Transformation qui aligne les lignes des deux images.\\
+Stéréogramme & Paire d'images qui donne une impression de relief.\\
+Vérité terrain & Valeurs de référence, mesurées ou calculées séparément.\\
+Volume de coût & Tableau qui contient le coût de chaque pixel pour chaque décalage.\\
+\end{longtable}
+
+\chapter{Où trouver le code}
+Le projet complet est disponible en ligne, avec l'application, les expériences, les tests et les sources de ce rapport : \url{https://github.com/anissfhd/vision-3d-stereo}.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{lXr}\toprule \textbf{Fichier} & \textbf{Rôle} & \textbf{Chapitre}\\\midrule
+\fichier{vision3d/donnees.py} & Images, calibration et stéréogramme & \ref{ch:percevoir}, \ref{ch:conception}\\
+\fichier{vision3d/stereo.py} & Méthode SAD, méthodes d'OpenCV, mesure des erreurs & \ref{ch:simple} à \ref{ch:resultats}\\
+\fichier{vision3d/etudes.py} & Census, chemins, zones cachées, scène de synthèse & \ref{ch:avance}, \ref{ch:synthese}\\
+\fichier{vision3d/geometrie.py} & Profondeur, nuage de points, distance, fichier PLY & \ref{ch:geometrie}, \ref{ch:3d}\\
+\fichier{scripts/experiences.py} & Mesures et figures principales & \ref{ch:resultats}, \ref{ch:3d}\\
+\fichier{scripts/etudes.py} & Études complémentaires & \ref{ch:simple} à \ref{ch:synthese}\\
+\fichier{app.py} & Application interactive & \ref{ch:application}\\
+\fichier{tests/} & Tests automatiques & \ref{ch:tests}\\\bottomrule
+\end{tabularx}
+\caption{Correspondance entre les fichiers et les chapitres.}\end{table}

@@ -1,0 +1,53 @@
+\chapter{Tests et qualité}\label{ch:tests}
+\section{Pourquoi tester ?}
+Une carte de profondeur fausse peut sembler belle. Une erreur d'un pixel dans une boucle ne se voit pas à l'écran, mais elle change toutes les distances. Nous avons donc écrit des tests automatiques, qui comparent le programme à des résultats connus à l'avance.
+
+\section{Les tests du calcul}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{47mm}>{\raggedright\arraybackslash}Xr}\toprule
+\textbf{Ce qui est testé} & \textbf{Résultat attendu} & \textbf{Nombre}\\\midrule
+Image intégrale & Égale au calcul direct de la moyenne & 1\\
+Quatre méthodes principales & Une image décalée de 10 pixels donne 10 & 4\\
+Quatre fonctions de coût & Même contrôle & 4\\
+Agrégation par chemins & Même contrôle, sans aucun trou & 1\\
+Stéréogramme & Plus de 90\,\% des points retrouvés & 1\\
+Census & Code identique si l'image devient plus claire & 1\\
+Remplissage des trous & Le trou prend la disparité du fond & 1\\
+Scène de synthèse & Mêmes couleurs dans les deux vues & 1\\
+Conversion en mètres & Valeur calculée à la main, \texttt{NaN} conservé & 1\\
+Distance entre deux pixels & Valeur calculée à la main & 1\\
+Scène réelle avec SGBM & Densité supérieure à 90\,\%, moins de 8\,\% de réponses fausses & 1\\
+Fenêtre SGBM trop grande & Refusée avec un message & 1\\
+Fichier PLY & En-tête et taille corrects & 1\\\midrule
+Application, quatre méthodes & Aucune erreur affichée & 4\\
+Réglages extrêmes et mot accentué & Aucune erreur affichée & 1\\
+Images chargées & Aucune erreur affichée & 1\\\midrule
+\textbf{Total} & & \textbf{25}\\\bottomrule
+\end{tabularx}
+\caption{Les tests automatiques.}\label{tab:tests}\end{table}
+Le test le plus utile est aussi le plus simple. On prend une image de bruit, on la décale de 10~pixels et on demande la disparité. La réponse doit être 10. Si une méthode se trompe de sens ou d'un pixel, ce test échoue immédiatement.
+
+Les 25~tests réussissent. L'application a également été essayée à la main dans un navigateur, onglet par onglet, après un démarrage avec \fichier{LANCER_DEMO.bat}.
+
+\section{Problèmes rencontrés et solutions}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Problème observé} & \textbf{Cause} & \textbf{Solution}\\\midrule
+Les distances étaient fausses avec $Z=fB/d$ & Les deux images n'ont pas le même centre optique & Ajouter $\delta$ à la disparité\\
+OpenCV ne répondait pas à gauche de l'image & Les premières colonnes sont ignorées & Ajouter une marge, puis la retirer\\
+SGBM s'effondrait avec une grande fenêtre & Dépassement des entiers sur 16 bits & Limiter la fenêtre à 9 et prévenir\\
+Le filtre WLS donnait des valeurs impossibles & Valeurs hors de la plage cherchée & Les remplacer par \texttt{NaN}\\
+L'application se figeait en révélant le mot & Toute la page était recalculée & Utiliser des fragments\\
+Une couleur noire apparaissait mal à l'écran & Valeur réservée par le thème de Streamlit & Choisir un noir voisin\\\bottomrule
+\end{tabularx}
+\caption{Principales difficultés techniques.}\end{table}
+
+\section{Refaire tous les résultats}
+Trois commandes suffisent :
+\needspace{7\baselineskip}
+\begin{lstlisting}[language={},caption={Recalcul complet des résultats, puis des tests.}]
+.venv\Scripts\python.exe -X utf8 scripts\experiences.py
+.venv\Scripts\python.exe -X utf8 scripts\etudes.py
+.venv\Scripts\python.exe -m pytest -q
+\end{lstlisting}
+Les tirages aléatoires utilisent une graine fixe : on retrouve donc les mêmes valeurs. Seuls les temps de calcul changent d'une exécution à l'autre.
